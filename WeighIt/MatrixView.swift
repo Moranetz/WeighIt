@@ -42,8 +42,8 @@ struct MatrixGridView: View {
                         .font(.system(size: 10, weight: .semibold))
                         .tracking(0.5)
                         .foregroundStyle(Theme.textDim)
-                        .frame(width: 150, height: 70, alignment: .leading)
-                        .padding(.leading, 14)
+                        .frame(width: 112, height: 70, alignment: .leading)
+                        .padding(.leading, 10)
                         .background(Theme.bgElevated)
                         .overlay(alignment: .trailing) {
                             Rectangle().fill(Theme.hairline).frame(width: 1)
@@ -68,11 +68,6 @@ struct MatrixGridView: View {
                                     .foregroundStyle(hyp.color)
                                     .shadow(color: hyp.color.opacity(stability * 0.9), radius: stability * 5)
                                     .opacity(0.4 + (stability * 0.6))
-                                Text(hypothesisTitle(for: hyp))
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(Theme.textSecondary)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
                                 Spacer(minLength: 0)
                                 // In strict Bayes mode, badge shows posterior probability.
                                 // In refutation-first mode, badge shows refutation count.
@@ -97,7 +92,17 @@ struct MatrixGridView: View {
                                         .accessibilityLabel("\(refutations) refutations")
                                 }
                             }
+                            .frame(height: 14)
                             .padding(.horizontal, 6)
+
+                            Text(hypothesisTitle(for: hyp))
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.75)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, minHeight: 28, alignment: .topLeading)
+                                .padding(.horizontal, 6)
 
                             // In Bayes mode, the bar visualizes posterior as a probability fill.
                             // In refutation-first, it shows support count.
@@ -134,7 +139,7 @@ struct MatrixGridView: View {
                                     .foregroundStyle(Theme.negative)
                             }
                         }
-                        .frame(width: 110, height: 72)
+                        .frame(width: 90, height: 72)
                         .background(Theme.bgElevated)
                         .opacity(hyp.isRuledOut ? 0.35 : 1)
                         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: stability)
@@ -157,9 +162,9 @@ struct MatrixGridView: View {
                         Text(ev.text.isEmpty ? "Evidence \(evIndex + 1)" : ev.text)
                             .font(.system(size: 13))
                             .foregroundStyle(ev.text.isEmpty ? Theme.textMuted : Theme.textSecondary)
-                            .lineLimit(2)
-                            .frame(width: 150, alignment: .leading)
-                            .padding(.leading, 14)
+                            .lineLimit(3)
+                            .frame(width: 112, alignment: .leading)
+                            .padding(.leading, 10)
                             .padding(.vertical, 8)
                             .frame(minHeight: 66)
                             .background(Theme.bg.opacity(0.5))
@@ -182,7 +187,7 @@ struct MatrixGridView: View {
                                 isSelected: selectedCell == cellKey,
                                 starColor: hyp.color
                             )
-                            .frame(width: 110, height: 66)
+                            .frame(width: 90, height: 66)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 if !hyp.isRuledOut {

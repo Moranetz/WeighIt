@@ -43,6 +43,7 @@ struct BoardView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
+                if outcomeIsDue { outcomeCard }
                 if revealCalibrationForCapture {
                     calibrationCard
                 }
@@ -447,6 +448,60 @@ struct BoardView: View {
                         .strokeBorder(Theme.warning.opacity(0.18), lineWidth: 1)
                 )
         }
+    }
+
+    /// Shown once the check-in date arrives. Without it the reminder opens a board with nowhere to answer.
+    private var outcomeIsDue: Bool {
+        guard let date = board.checkInDate else { return false }
+        return date <= Date() && board.confidence != nil
+    }
+
+    private var outcomeCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("WERE YOU RIGHT?")
+                .font(.system(size: 9, weight: .heavy))
+                .tracking(1.4)
+                .foregroundStyle(Theme.accent.opacity(0.85))
+            Text("You were \(board.confidence ?? 0)% sure: \(board.conclusion)")
+                .font(.subheadline)
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            if board.outcomeReviewedAt == nil {
+                TextField("What actually happened?", text: $board.actualOutcome, axis: .vertical)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textPrimary)
+                HStack(spacing: 6) {
+                    outcomeButton("Right", accuracy: 100)
+                    outcomeButton("Wrong", accuracy: 0)
+                    outcomeButton("Can't tell", accuracy: nil)
+                }
+            } else {
+                Text(board.outcomeAccuracy.map { $0 == 100 ? "You were right." : "You were wrong." } ?? "You couldn't tell, so it isn't scored.")
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(Theme.accent)
+                if !board.actualOutcome.isEmpty {
+                    Text(board.actualOutcome).font(.caption).foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.accent.opacity(0.4), lineWidth: 1))
+    }
+
+    private func outcomeButton(_ label: String, accuracy: Int?) -> some View {
+        Button {
+            haptic.impactOccurred()
+            withAnimation(.spring(response: 0.3)) { board.review(accuracy: accuracy) }
+        } label: {
+            Text(label)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Theme.accent.opacity(0.16), in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private var calibrationCard: some View {

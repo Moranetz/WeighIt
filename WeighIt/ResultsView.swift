@@ -4,6 +4,22 @@ struct ResultsView: View {
     let board: Board
     @State private var animateIn = false
 
+    private var verdictTitle: String {
+        if board.confirmedLeader == nil { return "Not checked yet" }
+        return board.stillTied.count > 1 ? "Still open" : "Constellation confirmed"
+    }
+
+    private var verdictNote: String {
+        if let next = board.checkNext {
+            return "Rate more evidence for \"\(next.name)\" before trusting this order."
+        }
+        let tied = board.stillTied.count
+        if tied > 1 {
+            return "\(tied) explanations have the same number of refutations. Find evidence that would count against only one of them."
+        }
+        return "Ranked by what hasn't been knocked down: fewest refutations first, then most support."
+    }
+
     var body: some View {
         VStack(spacing: 14) {
 
@@ -35,8 +51,8 @@ struct ResultsView: View {
             // "Constellation Confirmed" header — the verdict moment. Quietly emphasizes
             // that ranking is by stability (fewest refutations), not popularity.
             VStack(alignment: .leading, spacing: 4) {
-                SectionLabel(text: "Constellation confirmed")
-                Text("Ranked by what hasn't been knocked down: fewest refutations first, then most support.")
+                SectionLabel(text: verdictTitle)
+                Text(verdictNote)
                     .font(.caption)
                     .foregroundStyle(Theme.textDim)
                     .fixedSize(horizontal: false, vertical: true)
@@ -90,16 +106,6 @@ struct ResultsView: View {
                     }
 
                     Spacer()
-
-                    // Stability percent — the real ACH ranking signal.
-                    Text("\(Int(stability * 100))%")
-                        .font(.body)
-                        .fontWeight(.heavy)
-                        .fontDesign(.rounded)
-                        .foregroundStyle(isFirst ? Theme.positive : Theme.textDim)
-                        .frame(minWidth: 50, alignment: .trailing)
-                        .contentTransition(.numericText(value: stability * 100))
-                        .animation(.spring(response: 0.4), value: stability)
                 }
                 .padding(.vertical, 4)
 

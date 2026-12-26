@@ -1470,9 +1470,10 @@ struct CalibrationView: View {
     ///   < 0.25 → bronze (Calibrating)
     ///   < 0.15 → silver (Sharp)
     ///   < 0.08 → gold   (Razor)
+    /// Needs 30 reviews: after 3, a coin-flipper who says 70% earns one half the time.
     /// nil if no reviewed boards yet, or if the score is worse than the bronze threshold.
     private var brierBadge: (icon: String, label: String, color: Color)? {
-        guard let score = brierLike, reviewed.count >= 3 else { return nil }
+        guard let score = brierLike, reviewed.count >= 30 else { return nil }
         if score < 0.08 {
             return ("medal.fill", "Razor calibration", Color(hex: "F5C49A"))
         } else if score < 0.15 {

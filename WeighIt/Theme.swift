@@ -48,8 +48,8 @@ enum Theme {
     // textPrimary brighter, textSecondary brighter, textDim lifted out
     // of the read-as-disabled zone.
     static let textPrimary = Color(hex: "FFFCF7")
-    static let textSecondary = Color(hex: "C9BEB2")
-    static let textDim = Color(hex: "847A6E")
+    static let textSecondary = Color(hex: "E0D8CE")
+    static let textDim = Color(hex: "C9BEB2")
     static let textMuted = Color(hex: "5A5048")
 
     // Semantic.

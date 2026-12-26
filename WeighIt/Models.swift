@@ -281,6 +281,14 @@ final class Board {
     @Relationship(deleteRule: .cascade) var evidences: [Evidence]
     @Relationship(deleteRule: .cascade) var cellRatings: [CellRating]
 
+    /// Records the answer once. nil means "can't tell": reviewed, but left out of the score.
+    func review(accuracy: Int?, now: Date = Date()) {
+        guard outcomeReviewedAt == nil else { return }
+        outcomeAccuracy = accuracy
+        outcomeReviewedAt = now
+        updatedAt = now
+    }
+
     init(question: String = "", isExample: Bool = false, archetype: ExampleArchetype? = nil) {
         self.id = UUID()
         self.question = question
@@ -550,6 +558,32 @@ final class Board {
             }
     }
 
+    /// "Nothing against it" only means something once someone has looked.
+    /// True when at least half of the evidence has been rated against this idea.
+    func isCheckedEnough(_ hypothesis: Hypothesis) -> Bool {
+        let rated = evidences.filter { rating(evidenceID: $0.id, hypothesisID: hypothesis.id) != nil }.count
+        return rated > 0 && rated * 2 >= evidences.count
+    }
+
+    /// The idea the board can stand behind, or nil while the top-ranked one is still mostly unchecked.
+    var confirmedLeader: Hypothesis? {
+        guard let top = rankedHypotheses.first?.hypothesis, isCheckedEnough(top) else { return nil }
+        return top
+    }
+
+    /// Ideas with the same number of strikes as the top one. More than one means the evidence
+    /// hasn't separated them yet, whatever order they're listed in.
+    var stillTied: [Hypothesis] {
+        guard let fewest = rankedHypotheses.first?.refutations else { return [] }
+        return rankedHypotheses.filter { $0.refutations == fewest }.map(\.hypothesis)
+    }
+
+    /// What to rate next before calling a leader.
+    var checkNext: Hypothesis? {
+        guard confirmedLeader == nil, !evidences.isEmpty else { return nil }
+        return rankedHypotheses.first?.hypothesis
+    }
+
     var maxAbsScore: Int {
         let scores = activeHypotheses.compactMap { score(for: $0) }
         return scores.map { abs($0) }.max() ?? 1
@@ -560,7 +594,11 @@ final class Board {
     var filledCells: Int {
         cellRatings.filter { cell in
             cell.ratingValue != nil &&
-            !hypotheses.first(where: { $0.id == cell.hypothesisID })!.isRuledOut
+            // Count a rated cell only when its hypothesis still exists and is not
+            // ruled out. Using optional chaining (instead of a force-unwrap) keeps
+            // an orphaned cell rating — one whose hypothesis was deleted without its
+            // ratings being cleaned up — from crashing the whole board list.
+            (hypotheses.first(where: { $0.id == cell.hypothesisID })?.isRuledOut == false)
         }.count
     }
 
@@ -695,6 +733,7 @@ final class Board {
         case .tutorial:       setupTutorialExample()
         case .shortseller:    setupShortsellerExample()
         case .founder:        setupFounderExample()
+        case .investor:       setupInvestorExample()
         case .scientist:      setupScientistExample()
         case .investigator:   setupInvestigatorExample()
         case .lifeDecision:   setupLifeDecisionExample()
@@ -731,6 +770,13 @@ final class Board {
         ]
     }
 
+    /// One row of an example: what this evidence says about each idea, in order.
+    private func rate(_ e: Evidence, _ ratings: [(Rating, String)]) -> [CellRating] {
+        zip(sortedHypotheses, ratings).map { h, r in
+            CellRating(evidenceID: e.id, hypothesisID: h.id, rating: r.0, note: r.1)
+        }
+    }
+
     // MARK: Founder / product example
 
     private func setupFounderExample() {
@@ -750,14 +796,59 @@ final class Board {
         let e5 = Evidence(text: "Search volume for category up only 5% YoY", credibility: .medium, relevance: .medium, sortOrder: 4)
         evidences = [e1, e2, e3, e4, e5]
 
-        cellRatings = [
-            CellRating(evidenceID: e1.id, hypothesisID: h1.id, rating: .stronglyContradicts, note: "Impressions up = marketing DID reach people"),
-            CellRating(evidenceID: e2.id, hypothesisID: h2.id, rating: .stronglySupports, note: "Support tickets = confused users"),
-            CellRating(evidenceID: e3.id, hypothesisID: h3.id, rating: .stronglySupports),
-            CellRating(evidenceID: e3.id, hypothesisID: h1.id, rating: .irrelevant),
-            CellRating(evidenceID: e4.id, hypothesisID: h2.id, rating: .contradicts, note: "Good retention after onboarding, so the problem may be onboarding rather than the product"),
-            CellRating(evidenceID: e5.id, hypothesisID: h4.id, rating: .supports, note: "Slow category growth = market still warming up"),
-        ]
+        cellRatings =
+            rate(e1, [(.irrelevant, "More people saw it. Doesn't say they were the right people"), (.irrelevant, ""),
+                 (.irrelevant, ""), (.irrelevant, "")])
+            + rate(e2, [(.irrelevant, ""), (.stronglySupports, "Read twenty of them before you change anything"),
+                 (.contradicts, "People who won't pay don't write in for help"), (.irrelevant, "")])
+            + rate(e3, [(.irrelevant, ""), (.irrelevant, ""),
+                 (.supports, "Ask the people who left what they bought instead"), (.contradicts, "Rivals are selling, so there is a market")])
+            + rate(e4, [(.contradicts, "The wrong people wouldn't have stayed"), (.irrelevant, "Good once you are in. How many never got in?"),
+                 (.contradicts, "They thought it was worth staying for"), (.contradicts, "These people were ready")])
+            + rate(e5, [(.irrelevant, ""), (.irrelevant, ""),
+                 (.irrelevant, ""), (.supports, "Slow category growth = market still warming up")])
+    }
+
+    // MARK: Investor example — is the attention demand, or just attention?
+    // The checks come from the competing-hypotheses page: same wording across accounts,
+    // who posted first, timing, and whether anything outside the feed moved. Every cell
+    // is rated, so the board can name a leader. The company is made up.
+
+    private func setupInvestorExample() {
+        question = "A startup's launch is all over my feed. Do people want it?"
+        let colors = HypothesisColors.all
+
+        let h1 = Hypothesis(name: "Strangers want it, so they tell each other", colorHex: colors[0], sortOrder: 0,
+                            falsifier: "Strangers sign up once and don't come back")
+        let h2 = Hypothesis(name: "The founder's own circle is doing the posting", colorHex: colors[1], sortOrder: 1,
+                            falsifier: "Most early posts come from people with no tie to the company")
+        let h3 = Hypothesis(name: "The company is paying for the attention", colorHex: colors[3], sortOrder: 2,
+                            falsifier: "The spend is on the books and too small to explain the spike")
+        let h4 = Hypothesis(name: "One post got lucky in the feed", colorHex: colors[4], sortOrder: 3,
+                            falsifier: "Interest holds after that post fades")
+        hypotheses = [h1, h2, h3, h4]
+
+        let e1 = Evidence(text: "Searches for the name still up three weeks later", credibility: .high, relevance: .high, sortOrder: 0)
+        let e2 = Evidence(text: "26 of the first 40 posts came from staff, investors or friends", credibility: .high, relevance: .high, sortOrder: 1)
+        let e3 = Evidence(text: "Nine posts used nearly the same sentence", credibility: .high, relevance: .medium, sortOrder: 2)
+        let e4 = Evidence(text: "The spike came two weeks before they opened a round", credibility: .medium, relevance: .medium, sortOrder: 3)
+        let e5 = Evidence(text: "3 of 10 strangers who signed up used it again in week two", credibility: .medium, relevance: .high, sortOrder: 4)
+        let e6 = Evidence(text: "None of the posts were marked as paid", credibility: .low, relevance: .medium, sortOrder: 5)
+        evidences = [e1, e2, e3, e4, e5, e6]
+
+        cellRatings =
+            rate(e1, [(.stronglySupports, "Attention that lasts usually has a reason"), (.contradicts, "Friends post once, then stop"),
+                      (.irrelevant, "They could still be spending"), (.stronglyContradicts, "Luck fades in days")])
+            + rate(e2, [(.contradicts, "Word of mouth would start further out"), (.stronglySupports, ""),
+                        (.contradicts, "You don't need to pay your friends"), (.contradicts, "")])
+            + rate(e3, [(.contradicts, "Strangers use their own words"), (.supports, "Someone sent round a draft"),
+                        (.stronglySupports, "Reads like a brief"), (.stronglyContradicts, "")])
+            + rate(e4, [(.irrelevant, "Good launches happen before rounds too"), (.supports, ""),
+                        (.supports, ""), (.irrelevant, "")])
+            + rate(e5, [(.supports, "Small sample. Go and call all ten"), (.irrelevant, ""),
+                        (.irrelevant, ""), (.irrelevant, "")])
+            + rate(e6, [(.irrelevant, ""), (.irrelevant, ""),
+                        (.contradicts, "Weak: people forget to label them"), (.irrelevant, "")])
     }
 
     // MARK: Shortseller / financial-analyst example
@@ -779,18 +870,17 @@ final class Board {
         let e5 = Evidence(text: "Revenue growth +30%, operating cash flow flat", credibility: .high, relevance: .high, sortOrder: 4)
         evidences = [e1, e2, e3, e4, e5]
 
-        cellRatings = [
-            CellRating(evidenceID: e1.id, hypothesisID: h1.id, rating: .contradicts, note: "Healthy growth doesn't blow out DSO"),
-            CellRating(evidenceID: e1.id, hypothesisID: h2.id, rating: .stronglySupports, note: "Classic channel-stuffing tell"),
-            CellRating(evidenceID: e1.id, hypothesisID: h3.id, rating: .supports),
-            CellRating(evidenceID: e2.id, hypothesisID: h1.id, rating: .contradicts),
-            CellRating(evidenceID: e2.id, hypothesisID: h3.id, rating: .stronglySupports, note: "Insiders know first"),
-            CellRating(evidenceID: e3.id, hypothesisID: h4.id, rating: .supports, note: "Concentration = lumpy, episodic revenue"),
-            CellRating(evidenceID: e4.id, hypothesisID: h1.id, rating: .contradicts),
-            CellRating(evidenceID: e4.id, hypothesisID: h3.id, rating: .stronglySupports, note: "Auditor changes mid-cycle = red flag"),
-            CellRating(evidenceID: e5.id, hypothesisID: h1.id, rating: .stronglyContradicts, note: "Real growth converts to cash"),
-            CellRating(evidenceID: e5.id, hypothesisID: h2.id, rating: .stronglySupports, note: "Accruals without cash = aggressive recognition"),
-        ]
+        cellRatings =
+            rate(e1, [(.contradicts, "Healthy growth doesn't blow out DSO"), (.stronglySupports, "Classic channel-stuffing tell"),
+                 (.supports, ""), (.contradicts, "One-time sales still get paid")])
+            + rate(e2, [(.contradicts, ""), (.supports, "They know the quarter was pulled forward"),
+                 (.supports, "Insiders know first, but they also sell to buy houses"), (.supports, "They know it ends")])
+            + rate(e3, [(.irrelevant, "True of plenty of honest companies"), (.irrelevant, ""),
+                 (.irrelevant, ""), (.supports, "Concentration = lumpy, episodic revenue")])
+            + rate(e4, [(.contradicts, ""), (.supports, "Could be an argument over when to book revenue"),
+                 (.supports, "A red flag. Read why they left"), (.irrelevant, "")])
+            + rate(e5, [(.stronglyContradicts, "Real growth converts to cash"), (.stronglySupports, "Accruals without cash = aggressive recognition"),
+                 (.stronglySupports, "Made-up sales never turn into cash"), (.contradicts, "A windfall would show up as cash")])
     }
 
     // MARK: Researcher / scientist example
@@ -812,17 +902,17 @@ final class Board {
         let e5 = Evidence(text: "5 of 7 conceptual replications also failed", credibility: .high, relevance: .high, sortOrder: 4)
         evidences = [e1, e2, e3, e4, e5]
 
-        cellRatings = [
-            CellRating(evidenceID: e1.id, hypothesisID: h1.id, rating: .stronglySupports, note: "Could explain divergence"),
-            CellRating(evidenceID: e1.id, hypothesisID: h2.id, rating: .irrelevant),
-            CellRating(evidenceID: e2.id, hypothesisID: h2.id, rating: .supports, note: "Borderline p suggests fragility"),
-            CellRating(evidenceID: e2.id, hypothesisID: h1.id, rating: .contradicts),
-            CellRating(evidenceID: e3.id, hypothesisID: h3.id, rating: .stronglyContradicts, note: "1200 is plenty of power"),
-            CellRating(evidenceID: e3.id, hypothesisID: h1.id, rating: .contradicts),
-            CellRating(evidenceID: e4.id, hypothesisID: h4.id, rating: .stronglySupports),
-            CellRating(evidenceID: e5.id, hypothesisID: h1.id, rating: .stronglyContradicts, note: "Multiple conceptual failures kills the conditions argument"),
-            CellRating(evidenceID: e5.id, hypothesisID: h2.id, rating: .stronglySupports, note: "A pattern of failure means the original was likely fragile"),
-        ]
+        cellRatings =
+            rate(e1, [(.stronglySupports, "Could explain divergence"), (.irrelevant, ""),
+                 (.supports, "That's a sample mismatch"), (.irrelevant, "")])
+            + rate(e2, [(.contradicts, ""), (.supports, "Borderline p suggests fragility"),
+                 (.irrelevant, ""), (.irrelevant, "")])
+            + rate(e3, [(.contradicts, ""), (.supports, "Small first studies tend to overshoot"),
+                 (.stronglyContradicts, "1200 is plenty of power"), (.irrelevant, "")])
+            + rate(e4, [(.supports, "A changed method is a changed condition"), (.irrelevant, ""),
+                 (.irrelevant, ""), (.stronglySupports, "")])
+            + rate(e5, [(.stronglyContradicts, "Multiple conceptual failures kills the conditions argument"), (.stronglySupports, "A pattern of failure means the original was likely fragile"),
+                 (.contradicts, "They would all have to be too small"), (.contradicts, "They would all have to share the same bad tool")])
     }
 
     // MARK: Investigator / journalist example
@@ -844,17 +934,17 @@ final class Board {
         let e5 = Evidence(text: "Affected systems all have public CVEs from 6 months ago", credibility: .high, relevance: .medium, sortOrder: 4)
         evidences = [e1, e2, e3, e4, e5]
 
-        cellRatings = [
-            CellRating(evidenceID: e1.id, hypothesisID: h1.id, rating: .stronglySupports),
-            CellRating(evidenceID: e1.id, hypothesisID: h2.id, rating: .contradicts, note: "Insider would use familiar IP / hours"),
-            CellRating(evidenceID: e2.id, hypothesisID: h2.id, rating: .stronglySupports),
-            CellRating(evidenceID: e2.id, hypothesisID: h1.id, rating: .supports, note: "Stolen creds also fit"),
-            CellRating(evidenceID: e3.id, hypothesisID: h3.id, rating: .stronglySupports),
-            CellRating(evidenceID: e3.id, hypothesisID: h4.id, rating: .stronglyContradicts, note: "Confirmed prior breach makes 'no breach' implausible"),
-            CellRating(evidenceID: e4.id, hypothesisID: h1.id, rating: .contradicts),
-            CellRating(evidenceID: e4.id, hypothesisID: h4.id, rating: .supports),
-            CellRating(evidenceID: e5.id, hypothesisID: h1.id, rating: .supports, note: "Unpatched CVEs + new IP = textbook"),
-        ]
+        cellRatings =
+            rate(e1, [(.stronglySupports, ""), (.contradicts, "Insider would use familiar IP / hours"),
+                 (.supports, "A way in through the vendor also comes from outside"), (.contradicts, "")])
+            + rate(e2, [(.supports, "Stolen creds also fit"), (.stronglySupports, ""),
+                 (.irrelevant, "Only if the vendor held that login. Ask them"), (.contradicts, "")])
+            + rate(e3, [(.irrelevant, ""), (.irrelevant, ""),
+                 (.stronglySupports, "Same fortnight. Not proof it reached you"), (.contradicts, "Makes a real breach likelier, no more than that")])
+            + rate(e4, [(.contradicts, "Or they covered their tracks"), (.contradicts, ""),
+                 (.contradicts, ""), (.supports, "")])
+            + rate(e5, [(.supports, "Unpatched CVEs + new IP = textbook"), (.irrelevant, "An insider doesn't need one"),
+                 (.irrelevant, ""), (.irrelevant, "")])
     }
 
     // MARK: Personal life-decision example
@@ -876,17 +966,17 @@ final class Board {
         let e5 = Evidence(text: "Commute would double", credibility: .high, relevance: .medium, sortOrder: 4)
         evidences = [e1, e2, e3, e4, e5]
 
-        cellRatings = [
-            CellRating(evidenceID: e1.id, hypothesisID: h1.id, rating: .supports),
-            CellRating(evidenceID: e1.id, hypothesisID: h2.id, rating: .stronglySupports, note: "Comp jump alone could be short-term win"),
-            CellRating(evidenceID: e2.id, hypothesisID: h1.id, rating: .stronglySupports),
-            CellRating(evidenceID: e2.id, hypothesisID: h2.id, rating: .contradicts),
-            CellRating(evidenceID: e3.id, hypothesisID: h1.id, rating: .stronglyContradicts, note: "Bad manager destroys long-term upside"),
-            CellRating(evidenceID: e3.id, hypothesisID: h4.id, rating: .supports, note: "Reason to wait"),
-            CellRating(evidenceID: e4.id, hypothesisID: h3.id, rating: .stronglySupports, note: "IPO upside is concrete"),
-            CellRating(evidenceID: e4.id, hypothesisID: h4.id, rating: .supports),
-            CellRating(evidenceID: e5.id, hypothesisID: h1.id, rating: .contradicts),
-        ]
+        cellRatings =
+            rate(e1, [(.supports, ""), (.stronglySupports, "Comp jump alone could be short-term win"),
+                 (.contradicts, ""), (.contradicts, "This is already a good one")])
+            + rate(e2, [(.stronglySupports, ""), (.contradicts, ""),
+                 (.contradicts, "You can't learn it where you are"), (.contradicts, "Waiting costs you the time")])
+            + rate(e3, [(.stronglyContradicts, "Bad manager destroys long-term upside"), (.irrelevant, ""),
+                 (.supports, ""), (.supports, "Reason to wait")])
+            + rate(e4, [(.contradicts, "You would leave before it pays"), (.irrelevant, ""),
+                 (.stronglySupports, "Only if you own shares. Check what vests"), (.supports, "")])
+            + rate(e5, [(.contradicts, ""), (.contradicts, ""),
+                 (.supports, ""), (.irrelevant, "")])
     }
 
     // MARK: Differential-diagnosis example
@@ -902,24 +992,29 @@ final class Board {
         let h5 = Hypothesis(name: "Chronic infection (post-viral, Lyme, EBV)", colorHex: colors[6], sortOrder: 4)
         hypotheses = [h1, h2, h3, h4, h5]
 
-        let e1 = Evidence(text: "Hemoglobin 11.5 (low end of normal)", credibility: .high, relevance: .medium, sortOrder: 0)
-        let e2 = Evidence(text: "TSH 4.2 (slightly elevated)", credibility: .high, relevance: .high, sortOrder: 1)
+        let e1 = Evidence(text: "Hemoglobin 11.5 (slightly low)", credibility: .high, relevance: .medium, sortOrder: 0)
+        let e2 = Evidence(text: "TSH 4.2 (borderline high)", credibility: .high, relevance: .high, sortOrder: 1)
         let e3 = Evidence(text: "BMI 32, sleeps 9h but reports unrefreshed", credibility: .high, relevance: .high, sortOrder: 2)
         let e4 = Evidence(text: "Anhedonia and low mood × 3 months", credibility: .high, relevance: .high, sortOrder: 3)
         let e5 = Evidence(text: "Recent travel to tick-endemic area", credibility: .high, relevance: .medium, sortOrder: 4)
         evidences = [e1, e2, e3, e4, e5]
 
-        cellRatings = [
-            CellRating(evidenceID: e1.id, hypothesisID: h1.id, rating: .supports, note: "Borderline; iron studies needed"),
-            CellRating(evidenceID: e1.id, hypothesisID: h2.id, rating: .irrelevant),
-            CellRating(evidenceID: e2.id, hypothesisID: h2.id, rating: .stronglySupports),
-            CellRating(evidenceID: e2.id, hypothesisID: h1.id, rating: .contradicts),
-            CellRating(evidenceID: e3.id, hypothesisID: h3.id, rating: .stronglySupports, note: "Classic OSA presentation"),
-            CellRating(evidenceID: e3.id, hypothesisID: h4.id, rating: .irrelevant),
-            CellRating(evidenceID: e4.id, hypothesisID: h4.id, rating: .stronglySupports),
-            CellRating(evidenceID: e4.id, hypothesisID: h3.id, rating: .supports, note: "OSA can cause depressive symptoms"),
-            CellRating(evidenceID: e5.id, hypothesisID: h5.id, rating: .supports),
-        ]
+        cellRatings =
+            rate(e1, [(.supports, "Low. Iron studies needed"), (.irrelevant, ""),
+                 (.irrelevant, ""), (.irrelevant, ""),
+                 (.irrelevant, "")])
+            + rate(e2, [(.irrelevant, "Says nothing about iron"), (.supports, "Repeat it with free T4"),
+                 (.irrelevant, ""), (.irrelevant, ""),
+                 (.irrelevant, "")])
+            + rate(e3, [(.irrelevant, ""), (.irrelevant, ""),
+                 (.stronglySupports, "Classic OSA presentation"), (.irrelevant, ""),
+                 (.supports, "Unrefreshing sleep is common after a virus")])
+            + rate(e4, [(.irrelevant, ""), (.supports, "Low thyroid can lower mood"),
+                 (.supports, "OSA can cause depressive symptoms"), (.stronglySupports, ""),
+                 (.irrelevant, "")])
+            + rate(e5, [(.irrelevant, ""), (.irrelevant, ""),
+                 (.irrelevant, ""), (.irrelevant, ""),
+                 (.supports, "")])
     }
 }
 
@@ -929,6 +1024,7 @@ enum ExampleArchetype: String, CaseIterable, Identifiable {
     case tutorial       = "tutorial"
     case shortseller    = "shortseller"
     case founder        = "founder"
+    case investor       = "investor"
     case scientist      = "scientist"
     case investigator   = "investigator"
     case lifeDecision   = "life"
@@ -941,6 +1037,7 @@ enum ExampleArchetype: String, CaseIterable, Identifiable {
         case .tutorial:      "Quick tour"
         case .shortseller:   "The shortseller"
         case .founder:       "The founder"
+        case .investor:      "The investor"
         case .scientist:     "The researcher"
         case .investigator:  "The investigator"
         case .lifeDecision:  "The big personal call"
@@ -953,6 +1050,7 @@ enum ExampleArchetype: String, CaseIterable, Identifiable {
         case .tutorial:      "Start here if it's your first time"
         case .shortseller:   "Are these numbers real?"
         case .founder:       "Why didn't this work?"
+        case .investor:      "Is this startup's buzz real?"
         case .scientist:     "Why isn't this replicating?"
         case .investigator:  "What actually happened?"
         case .lifeDecision:  "Should I take the offer?"
@@ -966,6 +1064,7 @@ enum ExampleArchetype: String, CaseIterable, Identifiable {
         case .tutorial:      "graduationcap"
         case .shortseller:   "chart.line.downtrend.xyaxis"
         case .founder:       "flame"
+        case .investor:      "waveform.path.ecg"
         case .scientist:     "atom"
         case .investigator:  "doc.text.magnifyingglass"
         case .lifeDecision:  "signpost.right.and.left"
@@ -980,6 +1079,7 @@ enum ExampleArchetype: String, CaseIterable, Identifiable {
         case .tutorial:      "F5C49A"  // warm gold — beginner-friendly
         case .shortseller:   "D4746A"  // alarm red — danger
         case .founder:       "EF8B6E"  // warm peach — building
+        case .investor:      "FBBF24"  // gold — conviction
         case .scientist:     "5CC4B8"  // teal — clarity
         case .investigator:  "7E9BE0"  // night blue — depth
         case .lifeDecision:  "C490D4"  // violet — values
