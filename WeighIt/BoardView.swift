@@ -578,6 +578,12 @@ struct BoardView: View {
                         .buttonStyle(.plain)
                     }
                 }
+                // The buttons count from today, so by tomorrow none of them matches the saved date.
+                if let date = board.checkInDate, !checkInDenied {
+                    Text("Set for \(date.formatted(date: .long, time: .omitted)).")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textPrimary)
+                }
                 if checkInDenied {
                     Text("Notifications are off for Reckon, so this check-in cannot arrive. Settings, then Reckon, will turn them on.")
                         .font(.system(size: 11, weight: .semibold))

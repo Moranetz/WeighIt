@@ -250,6 +250,8 @@ struct ContentView: View {
 
     private func deleteBoard(_ board: Board) {
         let wasActive = board.id == activeBoard?.id
+        // Otherwise its reminder still arrives, about a decision that no longer exists.
+        NotificationManager.cancelCheckIn(boardID: board.id)
         context.delete(board)
         if wasActive {
             activeBoard = boards.first(where: { $0.id != board.id })
