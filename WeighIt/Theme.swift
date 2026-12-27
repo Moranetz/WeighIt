@@ -50,7 +50,7 @@ enum Theme {
     static let textPrimary = Color(hex: "FFFCF7")
     static let textSecondary = Color(hex: "E0D8CE")
     static let textDim = Color(hex: "C9BEB2")
-    static let textMuted = Color(hex: "5A5048")
+    static let textMuted = Color(hex: "9C9289")
 
     // Semantic.
     static let positive = Color(hex: "34D399")

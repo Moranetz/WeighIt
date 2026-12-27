@@ -244,7 +244,8 @@ struct EvidenceRow: View {
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1...3)
 
-                HStack(spacing: 10) {
+                // Two lines: side by side they were wider than the phone and squeezed out their labels.
+                VStack(spacing: 4) {
                     WeightPicker(label: plainEnglishMode ? "trust" : "sky",
                                  kind: plainEnglishMode ? .raw : .sky,
                                  value: Binding(
@@ -310,22 +311,27 @@ struct WeightPicker: View {
     var body: some View {
         HStack(spacing: 2) {
             Text(label)
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.textDim)
+                .frame(width: 34, alignment: .leading)
+                .accessibilityHidden(true)
             ForEach(Weight.allCases, id: \.self) { w in
                 Button {
                     withAnimation(.spring(response: 0.2)) { value = w }
                 } label: {
                     Text(displayLabel(for: w))
-                        .font(.system(size: 9.5, weight: .bold))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(value == w ? Theme.accent : Theme.textDim)
-                        .frame(width: 44, height: 20)
+                        .frame(maxWidth: .infinity, minHeight: 30)
                         .background(
                             value == w ? Theme.accent.opacity(0.15) : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 5)
+                            in: RoundedRectangle(cornerRadius: 7)
                         )
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(label + ", " + displayLabel(for: w))
+                .accessibilityAddTraits(value == w ? .isSelected : [])
             }
         }
     }

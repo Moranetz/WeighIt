@@ -32,6 +32,17 @@ struct MatrixGridView: View {
         return hypothesis.name
     }
 
+    private func cellLabel(_ ev: Evidence, _ index: Int, _ hyp: Hypothesis) -> String {
+        let name = ev.text.isEmpty ? "Evidence \(index + 1)" : ev.text
+        return name + ", against " + hyp.name
+    }
+
+    private func cellValue(_ hyp: Hypothesis, _ rating: Rating?, _ hasNote: Bool) -> String {
+        if hyp.isRuledOut { return "Ruled out" }
+        let value = rating?.label ?? "Not rated"
+        return hasNote ? value + ", has a note" : value
+    }
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: true) {
             VStack(spacing: 0) {
@@ -193,6 +204,14 @@ struct MatrixGridView: View {
                                 if !hyp.isRuledOut {
                                     ratingPopoverCell = cellKey
                                 }
+                            }
+                            // The cell is drawn, so VoiceOver needs to be told what it is.
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityLabel(cellLabel(ev, evIndex, hyp))
+                            .accessibilityValue(cellValue(hyp, rating, hasNote))
+                            .accessibilityAction {
+                                if !hyp.isRuledOut { ratingPopoverCell = cellKey }
                             }
                             // Long-press cycles through ratings without opening
                             // the popover — fast path for power users. Order:
