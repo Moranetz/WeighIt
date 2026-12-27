@@ -1,6 +1,4 @@
-# AUTO-INFERRED by ~/Developer/UX/cli/auto_classify.py
-# Override any line; the audit accepts your edits as authoritative.
-# To re-run auto-classification, delete this file or pass --force.
+# Settings for my design checker.
 # Reason: specific override · Reckon — decision log, instrument register
 audience: instrument
 trust: borrowed
