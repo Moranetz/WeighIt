@@ -387,14 +387,18 @@ struct BoardView: View {
                 .foregroundStyle(Theme.textPrimary)
                 .focused($conclusionFocused)
                 .celestialField(isFocused: conclusionFocused)
+                // Once the answer can be known, the verdict and how sure you were stay as written.
+                .disabled(outcomeIsDue)
 
             // Calibration: confidence slider + check-in date. These appear once a
             // verdict has been written. Reckon will surface a calibration curve
             // across all completed boards over time, turning a one-shot tool into
             // a thinking gym that gets better with each decision.
             if !board.conclusion.isEmpty {
-                calibrationCard
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                if !outcomeIsDue {
+                    calibrationCard
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
                 preMortemCard
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
@@ -521,7 +525,7 @@ struct BoardView: View {
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                     Spacer()
-                    Text("\(board.confidence ?? 50)%")
+                    Text(board.confidence.map { "\($0)%" } ?? "Not set")
                         .font(.system(.caption, design: .rounded))
                         .fontWeight(.heavy)
                         .foregroundStyle(Theme.accent)
@@ -549,6 +553,9 @@ struct BoardView: View {
                             haptic.impactOccurred()
                             withAnimation(.spring(response: 0.3)) {
                                 board.checkInDate = choice.date
+                                // The slider rests at 50 before it's touched. Leaving it there is an
+                                // answer, and without one the check-in would open with nothing to score.
+                                if board.confidence == nil { board.confidence = 50 }
                             }
                             // Schedule the actual reminder. Permission is requested
                             // inside the manager, the first time only, and the answer comes
@@ -580,7 +587,7 @@ struct BoardView: View {
                 }
                 // The buttons count from today, so by tomorrow none of them matches the saved date.
                 if let date = board.checkInDate, !checkInDenied {
-                    Text("Set for \(date.formatted(date: .long, time: .omitted)).")
+                    Text("Set for \(date.formatted(date: .long, time: .omitted)). Your verdict and confidence lock that day.")
                         .font(.caption)
                         .foregroundStyle(Theme.textPrimary)
                 }

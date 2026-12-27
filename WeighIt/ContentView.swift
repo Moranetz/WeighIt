@@ -1526,7 +1526,7 @@ struct CalibrationView: View {
                     .foregroundStyle(Theme.textDim)
             }
 
-            Text("\(reviewed.count) decision\(reviewed.count == 1 ? "" : "s") reviewed")
+            Text("\(reviewed.count) decision\(reviewed.count == 1 ? "" : "s") reviewed. Saying 50% every time scores 0.250.")
                 .font(.caption)
                 .foregroundStyle(Theme.textSecondary)
         }
@@ -1540,6 +1540,16 @@ struct CalibrationView: View {
                         .strokeBorder(Theme.accent.opacity(0.22), lineWidth: 1)
                 )
         }
+    }
+
+    /// One decision is always 0% or 100% right, so a band stays plain until its gap is more than
+    /// luck would produce, or until ten decisions have kept it small.
+    private func bandColor(predicted: Double, actual: Double, count: Int) -> Color {
+        let p = min(max(predicted / 100, 0.05), 0.95)
+        let luck = 200 * (p * (1 - p) / Double(count)).squareRoot()
+        let gap = abs(predicted - actual)
+        if count >= 5, gap > luck { return Theme.warning }
+        return count >= 10 && gap < 10 ? Theme.positive : Theme.textPrimary
     }
 
     private var calibrationCurveCard: some View {
@@ -1556,15 +1566,12 @@ struct CalibrationView: View {
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
                         Spacer()
-                        Text("actually \(Int(bucket.actual))%")
+                        Text("right \(Int((bucket.actual * Double(bucket.count) / 100).rounded())) of \(bucket.count)")
                             .font(.system(.caption, design: .rounded))
                             .fontWeight(.bold)
                             .foregroundStyle(
-                                abs(bucket.predicted - bucket.actual) < 10 ? Theme.positive : Theme.warning
+                                bandColor(predicted: bucket.predicted, actual: bucket.actual, count: bucket.count)
                             )
-                        Text("(n=\(bucket.count))")
-                            .font(.caption2)
-                            .foregroundStyle(Theme.textDim)
                     }
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
@@ -1585,7 +1592,7 @@ struct CalibrationView: View {
                 }
             }
 
-            Text("Solid bar = how often outcomes actually matched your confidence. The closer it tracks the lighter bar, the better your calibration.")
+            Text("Solid bar: how often you were right. Lighter bar: how sure you were. A band gets a color once the gap is bigger than luck would explain, or stays small over ten decisions.")
                 .font(.system(size: 10))
                 .italic()
                 .foregroundStyle(Theme.textDim)
