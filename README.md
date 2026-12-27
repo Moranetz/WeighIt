@@ -3,17 +3,19 @@
 [![iOS CI](https://github.com/Moranetz/WeighIt/actions/workflows/ios-ci.yml/badge.svg)](https://github.com/Moranetz/WeighIt/actions/workflows/ios-ci.yml)
 [![Android CI](https://github.com/Moranetz/WeighIt/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Moranetz/WeighIt/actions/workflows/android-ci.yml)
 
-A decision app that ranks your ideas by what counts against them.
+The idea nobody has checked usually looks like the strongest one.
 
-Say a startup's launch is all over your feed. Do people want it, or is the founder's circle doing the posting? You list the explanations, add what you know, and rate each fact against each explanation. The one with the fewest strikes goes first. "Three of ten strangers came back in week two" matters. "Everyone is talking about it" fits every explanation, so it doesn't help you choose.
+A startup is all over your feed. Maybe strangers love it. Maybe 26 of the first 40 posts came from staff, investors and friends. You list the explanations, add what you know, and mark what each fact does to each explanation. The one with the least against it comes first.
 
-That example is in the app. There's one for a founder too: why did our launch underperform?
+That rule had a hole. An explanation you'd never tested had nothing against it, so it won. Add a blank idea to one of the app's own examples and it used to take first place. The iPhone version now needs at least half the evidence rated before it names a leader. The Android version still has the old problem.
+
+The app also points out facts that fit every explanation, such as "everyone is talking about it". And it asks how sure you are and when to check back, because a good argument on the day can still turn out wrong. It can't tell whether you left out the true explanation.
 
 The method is Analysis of Competing Hypotheses, which Richards Heuer developed at the CIA.
 
 ## What it does
 
-An idea nobody has checked has nothing against it, so it used to come first. Now the top idea needs at least half the evidence rated before the app will name it. If two ideas have the same number of strikes, it tells you they're tied.
+If two ideas have the same number of strikes, it tells you they're tied.
 
 It marks the facts that fit every idea equally, because those can't help you decide. If one idea's ratings all point the same way, it nudges you to look for something that breaks the pattern.
 
