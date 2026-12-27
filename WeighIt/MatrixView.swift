@@ -84,7 +84,7 @@ struct MatrixGridView: View {
                                 // In refutation-first mode, badge shows refutation count.
                                 if strictBayesMode {
                                     Text("\(Int(posterior * 100))%")
-                                        .font(.system(size: 9, weight: .heavy))
+                                        .font(.system(size: 11, weight: .heavy))
                                         .fontDesign(.rounded)
                                         .foregroundStyle(hyp.color)
                                         .padding(.horizontal, 4)
@@ -94,7 +94,7 @@ struct MatrixGridView: View {
                                         .accessibilityLabel("Bayesian posterior \(Int(posterior * 100)) percent")
                                 } else if refutations > 0 {
                                     Text("\(refutations)")
-                                        .font(.system(size: 9, weight: .heavy))
+                                        .font(.system(size: 11, weight: .heavy))
                                         .fontDesign(.rounded)
                                         .foregroundStyle(Color(hex: "F0EBE6"))
                                         .frame(width: 14, height: 14)
@@ -134,7 +134,7 @@ struct MatrixGridView: View {
                                     Image(systemName: "exclamationmark.triangle.fill")
                                         .font(.system(size: 7))
                                     Text("Pareidolia: \(warning)")
-                                        .font(.system(size: 8.5, weight: .semibold))
+                                        .font(.system(size: 11, weight: .semibold))
                                 }
                                 .foregroundStyle(Theme.warning)
                                 .lineLimit(1)
@@ -146,7 +146,7 @@ struct MatrixGridView: View {
                                 .transition(.scale.combined(with: .opacity))
                             } else if hyp.isRuledOut {
                                 Text("RULED OUT")
-                                    .font(.system(size: 8, weight: .bold))
+                                    .font(.system(size: 11, weight: .bold))
                                     .foregroundStyle(Theme.negative)
                             }
                         }
@@ -410,7 +410,7 @@ struct MatrixCellView: View {
                         .scaleEffect(justSet ? 1.2 : 1)
                         .animation(.spring(response: 0.3, dampingFraction: 0.5), value: justSet)
                     Text(r.shortLabel)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(r.color)
                 }
             } else {

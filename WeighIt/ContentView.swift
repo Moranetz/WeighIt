@@ -372,7 +372,7 @@ struct ProgressRingView: View {
                 .rotationEffect(.degrees(-90))
                 .animation(.easeInOut(duration: 0.5), value: percent)
             Text("\(percent)")
-                .font(.system(size: 9, weight: .heavy, design: .rounded))
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .foregroundStyle(done ? Theme.positive : Theme.accent)
         }
     }
@@ -608,7 +608,7 @@ struct OnboardingView: View {
                 .foregroundStyle(color)
                 .shadow(color: color.opacity(0.6), radius: 8 * scale)
             Text(label)
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.textDim)
         }
         .opacity(0.5 + (scale * 0.5))
@@ -698,7 +698,7 @@ struct ExamplePickerView: View {
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(Theme.accent)
                                 Text("WHAT ARE YOU TRYING TO FIGURE OUT?")
-                                    .font(.system(size: 9, weight: .heavy))
+                                    .font(.system(size: 11, weight: .heavy))
                                     .tracking(1.4)
                                     .foregroundStyle(Theme.accent.opacity(0.85))
                             }
@@ -833,7 +833,7 @@ private struct ArchetypeCard: View {
                             .foregroundStyle(Theme.textPrimary)
                         if archetype.isTutorial {
                             Text("START HERE")
-                                .font(.system(size: 7.5, weight: .heavy))
+                                .font(.system(size: 10, weight: .heavy))
                                 .tracking(0.8)
                                 .foregroundStyle(Color(hex: "0A0A12"))
                                 .padding(.horizontal, 4)
@@ -910,7 +910,7 @@ private struct AISeedCard: View {
                             .fontWeight(.heavy)
                             .foregroundStyle(Theme.textPrimary)
                         Text("BETA")
-                            .font(.system(size: 8, weight: .heavy))
+                            .font(.system(size: 11, weight: .heavy))
                             .tracking(1)
                             .foregroundStyle(Color(hex: "0A0A12"))
                             .padding(.horizontal, 5)
@@ -1117,7 +1117,7 @@ struct AISeedView: View {
     private func seedPreview(board: Board) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("PROPOSED MATRIX")
-                .font(.system(size: 9, weight: .heavy))
+                .font(.system(size: 11, weight: .heavy))
                 .tracking(1.4)
                 .foregroundStyle(Theme.accent.opacity(0.85))
             Text(board.question.isEmpty ? "(no question)" : board.question)
@@ -1511,7 +1511,7 @@ struct CalibrationView: View {
     private var scoreCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("BRIER-LIKE SCORE")
-                .font(.system(size: 9, weight: .heavy))
+                .font(.system(size: 11, weight: .heavy))
                 .tracking(1.4)
                 .foregroundStyle(Theme.accent.opacity(0.85))
 
@@ -1543,7 +1543,7 @@ struct CalibrationView: View {
     private var calibrationCurveCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("CALIBRATION CURVE")
-                .font(.system(size: 9, weight: .heavy))
+                .font(.system(size: 11, weight: .heavy))
                 .tracking(1.4)
                 .foregroundStyle(Theme.accent.opacity(0.85))
 
@@ -1608,7 +1608,7 @@ struct CalibrationView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.warning)
                 Text("READY TO REVIEW")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.4)
                     .foregroundStyle(Theme.warning.opacity(0.85))
             }
@@ -1657,7 +1657,7 @@ struct CalibrationView: View {
     private var upcomingCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("UPCOMING CHECK-INS")
-                .font(.system(size: 9, weight: .heavy))
+                .font(.system(size: 11, weight: .heavy))
                 .tracking(1.4)
                 .foregroundStyle(Theme.textDim)
             ForEach(upcoming) { board in

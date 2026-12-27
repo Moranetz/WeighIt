@@ -140,14 +140,14 @@ struct HypothesisRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text("PRIOR")
-                    .font(.system(size: 8.5, weight: .heavy))
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.0)
                     .foregroundStyle(Theme.accent.opacity(0.8))
                 Spacer()
                 Text(hypothesis.priorProbability < 0.001
                      ? "auto"
                      : "\(Int(hypothesis.priorProbability * 100))% (rel.)")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(.system(size: 11, weight: .heavy))
                     .fontDesign(.rounded)
                     .foregroundStyle(Theme.textDim)
             }
@@ -172,7 +172,7 @@ struct HypothesisRow: View {
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                 Text("WHAT WOULD FALSIFY THIS?")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.0)
                     .foregroundStyle(Theme.accent.opacity(0.85))
             }
@@ -224,7 +224,7 @@ struct EvidenceRow: View {
                 .disabled(isFirst)
 
                 Text("№\(index + 1)")
-                    .font(.system(size: 9, weight: .heavy, design: .rounded))
+                    .font(.system(size: 11, weight: .heavy, design: .rounded))
                     .foregroundStyle(Theme.textMuted)
                     .tracking(0.5)
 

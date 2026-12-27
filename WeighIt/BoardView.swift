@@ -180,7 +180,7 @@ struct BoardView: View {
                         .foregroundStyle(Theme.warning)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("CONJUNCTION CHECK")
-                            .font(.system(size: 8.5, weight: .heavy))
+                            .font(.system(size: 11, weight: .heavy))
                             .tracking(1.0)
                             .foregroundStyle(Theme.warning)
                         Text("\"\(warning.0.name)\": \(warning.1)")
@@ -415,7 +415,7 @@ struct BoardView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Theme.warning)
                 Text("PRE-MORTEM")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.4)
                     .foregroundStyle(Theme.warning.opacity(0.85))
             }
@@ -457,7 +457,7 @@ struct BoardView: View {
     private var outcomeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("WERE YOU RIGHT?")
-                .font(.system(size: 9, weight: .heavy))
+                .font(.system(size: 11, weight: .heavy))
                 .tracking(1.4)
                 .foregroundStyle(Theme.accent.opacity(0.85))
             Text("You were \(board.confidence ?? 0)% sure: \(board.conclusion)")
@@ -509,7 +509,7 @@ struct BoardView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                 Text("CALIBRATION")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.4)
                     .foregroundStyle(Theme.accent.opacity(0.85))
             }
@@ -651,7 +651,7 @@ struct BoardView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(Color(hex: "F5C49A"))
                 Text("YOUR FIRST BOARD")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(.system(size: 11, weight: .heavy))
                     .tracking(1.4)
                     .foregroundStyle(Color(hex: "F5C49A"))
                 Spacer()
