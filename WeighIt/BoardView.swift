@@ -713,7 +713,7 @@ struct BoardView: View {
 
     private var footerView: some View {
         VStack(spacing: 6) {
-            Text("The brightest star isn't always the right one.\nThe steadiest one is.")
+            Text("The brightest star isn't always the right one.\nLook for what would dim it.")
                 .font(.caption2)
                 .italic()
                 .foregroundStyle(Theme.textDim)

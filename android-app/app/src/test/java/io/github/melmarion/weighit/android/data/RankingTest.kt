@@ -62,4 +62,32 @@ class RankingTest {
         assertNull(empty.checkNext)
         assertEquals(0, empty.stillTied.size)
     }
+
+    @Test
+    fun oneIdeaAloneProvesNothing() {
+        assertEquals("Nothing to compare", board("a" to listOf(yes, yes, yes, yes)).verdict.first)
+        val ruledOutRest = board("a" to listOf(yes, yes, yes, yes), "b" to listOf(no, no, no, no), ruledOut = setOf("b"))
+        assertEquals("Nothing to compare", ruledOutRest.verdict.first)
+    }
+
+    @Test
+    fun theLeastBadIdeaIsNotCalledAWinner() {
+        val b = board("a" to listOf(no, no, no, yes), "b" to listOf(no, no, no, no))
+        assertEquals("None of these fits well", b.verdict.first)
+    }
+
+    @Test
+    fun aFactIsOnlyJudgedOnceEveryIdeaIsRated() {
+        val b = board("a" to listOf(yes, yes, strongYes, null), "b" to listOf(yes, no, null, null))
+        assertEquals(listOf("e1"), b.lowDiagnostics.map { it.evidence.id })
+        assertEquals(listOf("e2"), b.highDiagnostics.map { it.evidence.id })
+    }
+
+    @Test
+    fun theSharedTextCarriesTheVerdict() {
+        val b = board("a" to listOf(yes, yes, yes, yes), "b" to listOf(no, yes, yes, yes))
+        val text = b.exportMarkdown()
+        assertEquals("Ahead so far", b.verdict.first)
+        assertEquals(true, "## Ahead so far\n\n**a**" in text && "2. b: 1 against, 3 for" in text)
+    }
 }

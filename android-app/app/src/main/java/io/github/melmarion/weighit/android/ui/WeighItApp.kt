@@ -926,21 +926,9 @@ private fun NotePanel(
 private fun ResultsCard(board: BoardSnapshot) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionCard {
-            val next = board.checkNext
-            val tied = board.stillTied.size
-            SectionLabel(
-                when {
-                    board.confirmedLeader == null -> "Not checked yet"
-                    tied > 1 -> "Still open"
-                    else -> "Which explanation holds up best?"
-                }
-            )
+            SectionLabel(board.verdict.first)
             Text(
-                when {
-                    next != null -> "Rate more evidence for \"${next.name.ifBlank { "the top explanation" }}\" before trusting this order."
-                    tied > 1 -> "$tied explanations have the same number of contradictions. Find evidence that would count against only one of them."
-                    else -> "Fewest contradictions first, then most support."
-                },
+                board.verdict.second,
                 color = TextDim,
                 fontSize = 12.sp,
                 lineHeight = 18.sp
@@ -973,7 +961,7 @@ private fun ResultsCard(board: BoardSnapshot) {
             }
             Surface(color = Accent.copy(alpha = 0.05f), shape = RoundedCornerShape(12.dp)) {
                 Text(
-                    "The best explanation isn't the one with the most support — it's the one with the fewest contradictions.",
+                    "An explanation with nothing against it may only be one you haven't checked.",
                     color = TextSecondary,
                     modifier = Modifier.padding(12.dp),
                     fontSize = 12.sp,

@@ -166,14 +166,35 @@ data class BoardSnapshot(
     val checkNext: HypothesisEntity? =
         if (confirmedLeader == null && sortedEvidence.isNotEmpty()) rankedHypotheses.firstOrNull()?.hypothesis else null
 
+    /** Title and note. The results card and the shared text both use this, so they can't disagree. */
+    val verdict: Pair<String, String> = run {
+        val top = rankedHypotheses.firstOrNull()
+        val next = checkNext
+        when {
+            activeHypotheses.size < 2 ->
+                "Nothing to compare" to "One explanation on its own always wins. Add another that could also be true."
+            top == null || sortedEvidence.isEmpty() ->
+                "Not checked yet" to "Add something you know, then rate it against each explanation."
+            next != null ->
+                "Not checked yet" to "Rate more evidence for ${if (next.name.isBlank()) "the top explanation" else "\"${next.name}\""} before trusting this order."
+            top.refutations > top.supports ->
+                "None of these fits well" to "Even the top explanation has more against it than for it. The right one may not be on your list."
+            stillTied.size > 1 ->
+                "Still open" to "${stillTied.size} explanations have the same number of contradictions. Find evidence that would count against only one of them."
+            else ->
+                "Ahead so far" to "Fewest contradictions first, then most support. New evidence can change this."
+        }
+    }
+
     val totalCells: Int = activeHypotheses.size * sortedEvidence.size
     val filledCells: Int = cellRatings.count { it.ratingValue != null && activeHypotheses.any { hyp -> hyp.id == it.hypothesisId } }
     val completionPercent: Int = if (totalCells > 0) ((filledCells.toDouble() / totalCells.toDouble()) * 100).toInt() else 0
 
-    val diagnostics: List<DiagnosticItem> = sortedEvidence.map { item ->
-        val values = activeHypotheses.map { hyp -> rating(item.id, hyp.id)?.value ?: 0 }
-        val spread = if (values.isEmpty()) 0 else ((values.maxOrNull() ?: 0) - (values.minOrNull() ?: 0))
-        DiagnosticItem(item, spread)
+    val diagnostics: List<DiagnosticItem> = sortedEvidence.mapNotNull { item ->
+        // A fact can only be called useful or useless once it's rated against every explanation.
+        val values = activeHypotheses.mapNotNull { hyp -> rating(item.id, hyp.id)?.value }
+        if (values.size < 2 || values.size < activeHypotheses.size) null
+        else DiagnosticItem(item, values.max() - values.min())
     }.sortedByDescending { it.spread }
 
     val highDiagnostics: List<DiagnosticItem> = diagnostics.filter { it.spread >= 2 }
@@ -183,7 +204,7 @@ data class BoardSnapshot(
         activeHypotheses.forEach { hyp ->
             val ratings = sortedEvidence.mapNotNull { rating(it.id, hyp.id) }
             if (ratings.size > 2 && ratings.all { it == Rating.STRONGLY_SUPPORTS || it == Rating.SUPPORTS }) {
-                add("Everything supports \"${if (hyp.name.isBlank()) "one explanation" else hyp.name}\" — are you seeing what you want to see?")
+                add("Everything supports \"${if (hyp.name.isBlank()) "one explanation" else hyp.name}\". Are you seeing what you want to see?")
             }
         }
         if (sortedEvidence.size < 3) add("Only a few data points. Could you be missing something?")
@@ -194,9 +215,14 @@ data class BoardSnapshot(
         if (board.question.isNotBlank()) {
             builder.append("**Question:** ").append(board.question).append("\n\n")
         }
-        builder.append("## Explanations\n")
+        builder.append("## ").append(verdict.first).append("\n\n")
+        if (verdict.first == "Ahead so far") {
+            builder.append("**").append(rankedHypotheses.first().hypothesis.name.ifBlank { "Unnamed" }).append("**\n\n")
+        }
+        builder.append(verdict.second).append("\n\n## Explanations\n")
         sortedHypotheses.forEachIndexed { index, hypothesis ->
-            val scoreText = score(hypothesis)?.let { if (it > 0) "+$it" else it.toString() } ?: "n/a"
+            val ratings = ratingsFor(hypothesis)
+            val tally = if (hypothesis.isRuledOut) "" else ": ${ratings.count { it.value < 0 }} against, ${ratings.count { it.value > 0 }} for"
             val prefix = if (hypothesis.isRuledOut) "~~" else ""
             val suffix = if (hypothesis.isRuledOut) "~~ (ruled out)" else ""
             builder.append(index + 1)
@@ -204,8 +230,7 @@ data class BoardSnapshot(
                 .append(prefix)
                 .append(if (hypothesis.name.isBlank()) "Unnamed" else hypothesis.name)
                 .append(suffix)
-                .append(" → score: ")
-                .append(scoreText)
+                .append(tally)
                 .append("\n")
         }
         builder.append("\n## Evidence\n\n")
@@ -225,7 +250,7 @@ data class BoardSnapshot(
                     .append(": ")
                     .append(rating.shortLabel)
                 if (noteText.isNotBlank()) {
-                    builder.append(" — \"").append(noteText).append("\"")
+                    builder.append(": \"").append(noteText).append("\"")
                 }
                 builder.append("\n")
             }
@@ -234,7 +259,7 @@ data class BoardSnapshot(
         if (board.conclusion.isNotBlank()) {
             builder.append("## Conclusion\n\n").append(board.conclusion).append("\n\n")
         }
-        builder.append("---\n_Weigh It — based on Analysis of Competing Hypotheses_\n")
+        builder.append("---\n_Weigh It, based on Analysis of Competing Hypotheses_\n")
         return builder.toString()
     }
 }

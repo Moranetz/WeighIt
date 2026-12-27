@@ -578,6 +578,27 @@ final class Board {
         return rankedHypotheses.filter { $0.refutations == fewest }.map(\.hypothesis)
     }
 
+    /// What the results screen and the shared text both say, so they can't disagree.
+    var verdict: (title: String, note: String) {
+        guard activeHypotheses.count > 1 else {
+            return ("Nothing to compare", "One explanation on its own always wins. Add another that could also be true.")
+        }
+        guard let top = rankedHypotheses.first, !evidences.isEmpty else {
+            return ("Not checked yet", "Add something you know, then rate it against each explanation.")
+        }
+        if let next = checkNext {
+            let name = next.name.isEmpty ? "the top explanation" : "\"\(next.name)\""
+            return ("Not checked yet", "Rate more evidence for \(name) before trusting this order.")
+        }
+        if top.refutations > top.supports {
+            return ("None of these fits well", "Even the top explanation has more against it than for it. The right one may not be on your list.")
+        }
+        if stillTied.count > 1 {
+            return ("Still open", "\(stillTied.count) explanations have the same number of refutations. Find evidence that would count against only one of them.")
+        }
+        return ("Ahead so far", "Fewest refutations first, then most support. New evidence can change this.")
+    }
+
     /// What to rate next before calling a leader.
     var checkNext: Hypothesis? {
         guard confirmedLeader == nil, !evidences.isEmpty else { return nil }
@@ -615,11 +636,12 @@ final class Board {
     }
 
     var diagnostics: [DiagnosticItem] {
-        evidences.map { ev in
-            let values = activeHypotheses.map { h in
-                rating(evidenceID: ev.id, hypothesisID: h.id)?.value ?? 0
-            }
-            let spread = values.isEmpty ? 0 : (values.max()! - values.min()!)
+        let active = activeHypotheses
+        return evidences.compactMap { ev in
+            // A fact can only be called useful or useless once it's rated against every explanation.
+            let values = active.compactMap { rating(evidenceID: ev.id, hypothesisID: $0.id)?.value }
+            guard active.count > 1, values.count == active.count, let high = values.max(), let low = values.min() else { return nil }
+            let spread = high - low
             return DiagnosticItem(id: ev.id, evidence: ev, spread: spread)
         }.sorted { $0.spread > $1.spread }
     }
@@ -693,13 +715,15 @@ final class Board {
 
         var md = "# Reckon\n\n"
         if !question.isEmpty { md += "**Question:** \(question)\n\n" }
-        md += "## Explanations\n"
+        md += "## \(verdict.title)\n\n"
+        if let top = rankedHypotheses.first, verdict.title == "Ahead so far" {
+            md += "**\(top.hypothesis.name.isEmpty ? "Unnamed" : top.hypothesis.name)**\n\n"
+        }
+        md += "\(verdict.note)\n\n## Explanations\n"
         for (i, h) in sortedHypotheses.enumerated() {
-            let s = score(for: h)
-            let scoreStr = s.map { $0 > 0 ? "+\($0)" : "\($0)" } ?? "n/a"
             let prefix = h.isRuledOut ? "~~" : ""
             let suffix = h.isRuledOut ? "~~ (ruled out)" : ""
-            md += "\(i + 1). \(prefix)\(h.name.isEmpty ? "Unnamed" : h.name)\(suffix): score \(scoreStr)\n"
+            md += "\(i + 1). \(prefix)\(h.name.isEmpty ? "Unnamed" : h.name)\(suffix)\(h.isRuledOut ? "" : ": \(refutationCount(for: h)) against, \(supportCount(for: h)) for")\n"
         }
         md += "\n## Evidence\n\n"
         for ev in sortedEvidence {

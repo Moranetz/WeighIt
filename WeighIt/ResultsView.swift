@@ -4,22 +4,6 @@ struct ResultsView: View {
     let board: Board
     @State private var animateIn = false
 
-    private var verdictTitle: String {
-        if board.confirmedLeader == nil { return "Not checked yet" }
-        return board.stillTied.count > 1 ? "Still open" : "Constellation confirmed"
-    }
-
-    private var verdictNote: String {
-        if let next = board.checkNext {
-            return "Rate more evidence for \"\(next.name)\" before trusting this order."
-        }
-        let tied = board.stillTied.count
-        if tied > 1 {
-            return "\(tied) explanations have the same number of refutations. Find evidence that would count against only one of them."
-        }
-        return "Ranked by what hasn't been knocked down: fewest refutations first, then most support."
-    }
-
     var body: some View {
         VStack(spacing: 14) {
 
@@ -48,11 +32,9 @@ struct ResultsView: View {
 
     private var rankingCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // "Constellation Confirmed" header — the verdict moment. Quietly emphasizes
-            // that ranking is by stability (fewest refutations), not popularity.
             VStack(alignment: .leading, spacing: 4) {
-                SectionLabel(text: verdictTitle)
-                Text(verdictNote)
+                SectionLabel(text: board.verdict.title)
+                Text(board.verdict.note)
                     .font(.caption)
                     .foregroundStyle(Theme.textDim)
                     .fixedSize(horizontal: false, vertical: true)
@@ -140,7 +122,7 @@ struct ResultsView: View {
                     Text("The brightest star isn't always the right one.")
                         .font(.caption)
                         .foregroundStyle(Theme.textPrimary)
-                    Text("The one no observation has dimmed is.")
+                    Text("One nothing has dimmed may only be one you haven't checked.")
                         .font(.caption)
                         .foregroundStyle(Theme.textDim)
                         .lineSpacing(2)
