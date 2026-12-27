@@ -407,6 +407,8 @@ struct OnboardingView: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.textDim)
                         .opacity(page == 0 ? 0 : 1)
+                        .disabled(page == 0)
+                        .accessibilityHidden(page == 0)
                         .padding(.horizontal, 24)
                         .padding(.top, 16)
                 }
@@ -822,7 +824,9 @@ private struct ArchetypeCard: View {
                 .frame(height: 52)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 5) {
+                    let row = archetype.isTutorial
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 5))
+                    row {
                         Text(archetype.title)
                             .font(.system(.subheadline, design: .rounded))
                             .fontWeight(.heavy)
