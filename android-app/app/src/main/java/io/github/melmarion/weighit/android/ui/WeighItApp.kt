@@ -926,7 +926,25 @@ private fun NotePanel(
 private fun ResultsCard(board: BoardSnapshot) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionCard {
-            SectionLabel("Which explanation holds up best?")
+            val next = board.checkNext
+            val tied = board.stillTied.size
+            SectionLabel(
+                when {
+                    board.confirmedLeader == null -> "Not checked yet"
+                    tied > 1 -> "Still open"
+                    else -> "Which explanation holds up best?"
+                }
+            )
+            Text(
+                when {
+                    next != null -> "Rate more evidence for \"${next.name.ifBlank { "the top explanation" }}\" before trusting this order."
+                    tied > 1 -> "$tied explanations have the same number of contradictions. Find evidence that would count against only one of them."
+                    else -> "Fewest contradictions first, then most support."
+                },
+                color = TextDim,
+                fontSize = 12.sp,
+                lineHeight = 18.sp
+            )
             Spacer(Modifier.height(8.dp))
             board.rankedHypotheses.forEachIndexed { index, item ->
                 val best = index == 0
@@ -937,21 +955,9 @@ private fun ResultsCard(board: BoardSnapshot) {
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(if (item.hypothesis.name.isBlank()) "Explanation ${index + 1}" else item.hypothesis.name, color = TextPrimary, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(6.dp))
-                        Box(modifier = Modifier.fillMaxWidth().height(5.dp).background(Color.White.copy(alpha = 0.04f), RoundedCornerShape(3.dp))) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(fraction = (kotlin.math.abs(item.score).toFloat() / board.maxAbsScore.toFloat()).coerceAtLeast(0.04f))
-                                    .height(5.dp)
-                                    .background(
-                                        if (item.score >= 0) colorFromHex(item.hypothesis.colorHex) else Negative,
-                                        RoundedCornerShape(3.dp)
-                                    )
-                            )
-                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text("${item.refutations} against, ${item.supports} for", color = if (item.refutations == 0) TextDim else Negative, fontSize = 12.sp)
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Text(if (item.score > 0) "+${item.score}" else item.score.toString(), color = if (item.score > 0) Positive else if (item.score < 0) Negative else TextDim, fontWeight = FontWeight.ExtraBold)
                 }
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = Border)

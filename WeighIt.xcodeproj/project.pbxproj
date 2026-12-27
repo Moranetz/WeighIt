@@ -16,7 +16,6 @@
 		A10000000005 /* ResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000005 /* ResultsView.swift */; };
 		A10000000006 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000006 /* Components.swift */; };
 		A10000000007 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000007 /* Theme.swift */; };
-		A10000000008 /* ConfettiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000008 /* ConfettiView.swift */; };
 		A10000000009 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000009 /* Models.swift */; };
 		A1000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000A /* Assets.xcassets */; };
 		A1000000000B /* ReviewManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000C /* ReviewManager.swift */; };
@@ -31,7 +30,6 @@
 		A20000000005 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
 		A20000000006 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		A20000000007 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		A20000000008 /* ConfettiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfettiView.swift; sourceTree = "<group>"; };
 		A20000000009 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		A2000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A2000000000B /* WeighIt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WeighIt.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -69,7 +67,6 @@
 				A20000000005 /* ResultsView.swift */,
 				A20000000006 /* Components.swift */,
 				A20000000007 /* Theme.swift */,
-				A20000000008 /* ConfettiView.swift */,
 				A20000000009 /* Models.swift */,
 				A2000000000C /* ReviewManager.swift */,
 				A2000000000A /* Assets.xcassets */,
@@ -163,7 +160,6 @@
 				A10000000005 /* ResultsView.swift in Sources */,
 				A10000000006 /* Components.swift in Sources */,
 				A10000000007 /* Theme.swift in Sources */,
-				A10000000008 /* ConfettiView.swift in Sources */,
 				A10000000009 /* Models.swift in Sources */,
 				A1000000000B /* ReviewManager.swift in Sources */,
 				33C5D9A0E347DDE4EF6474B5 /* PortfolioTelemetry.swift in Sources */,

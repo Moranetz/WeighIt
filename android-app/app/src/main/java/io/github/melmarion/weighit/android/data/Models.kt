@@ -6,7 +6,6 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import java.util.UUID
-import kotlin.math.abs
 
 enum class Rating(
     val rawValue: String,
@@ -96,7 +95,9 @@ data class DiagnosticItem(
 
 data class RankedHypothesis(
     val hypothesis: HypothesisEntity,
-    val score: Int
+    val score: Int,
+    val refutations: Int,
+    val supports: Int
 )
 
 data class BoardSnapshot(
@@ -127,10 +128,44 @@ data class BoardSnapshot(
         return total.toInt()
     }
 
-    val rankedHypotheses: List<RankedHypothesis> =
-        activeHypotheses.mapNotNull { hyp -> score(hyp)?.let { RankedHypothesis(hyp, it) } }.sortedByDescending { it.score }
+    private fun ratingsFor(hypothesis: HypothesisEntity): List<Rating> =
+        sortedEvidence.mapNotNull { rating(it.id, hypothesis.id) }
 
-    val maxAbsScore: Int = activeHypotheses.mapNotNull(::score).map(::abs).maxOrNull() ?: 1
+    /** Fewest contradictions first, then most support, then the weighted score. Same order as the iPhone app. */
+    val rankedHypotheses: List<RankedHypothesis> =
+        activeHypotheses.mapNotNull { hyp ->
+            val total = score(hyp) ?: return@mapNotNull null
+            val ratings = ratingsFor(hyp)
+            RankedHypothesis(
+                hypothesis = hyp,
+                score = total,
+                refutations = ratings.count { it.value < 0 },
+                supports = ratings.count { it.value > 0 }
+            )
+        }.sortedWith(
+            compareBy<RankedHypothesis> { it.refutations }
+                .thenByDescending { it.supports }
+                .thenByDescending { it.score }
+        )
+
+    /** "Nothing against it" only counts once at least half of the evidence has been rated for this idea. */
+    fun isCheckedEnough(hypothesis: HypothesisEntity): Boolean {
+        val rated = ratingsFor(hypothesis).size
+        return rated > 0 && rated * 2 >= sortedEvidence.size
+    }
+
+    /** The idea the board can stand behind, or null while the top one is still mostly unchecked. */
+    val confirmedLeader: HypothesisEntity? =
+        rankedHypotheses.firstOrNull()?.hypothesis?.takeIf { isCheckedEnough(it) }
+
+    /** Ideas with as few contradictions as the top one. More than one means it's still open. */
+    val stillTied: List<HypothesisEntity> =
+        rankedHypotheses.filter { it.refutations == rankedHypotheses.first().refutations }.map { it.hypothesis }
+
+    /** What to rate next before calling a leader. */
+    val checkNext: HypothesisEntity? =
+        if (confirmedLeader == null && sortedEvidence.isNotEmpty()) rankedHypotheses.firstOrNull()?.hypothesis else null
+
     val totalCells: Int = activeHypotheses.size * sortedEvidence.size
     val filledCells: Int = cellRatings.count { it.ratingValue != null && activeHypotheses.any { hyp -> hyp.id == it.hypothesisId } }
     val completionPercent: Int = if (totalCells > 0) ((filledCells.toDouble() / totalCells.toDouble()) * 100).toInt() else 0

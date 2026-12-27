@@ -241,20 +241,3 @@ struct ResultsView: View {
         return max(totalWidth * pct, totalWidth * 0.04)
     }
 }
-
-// MARK: - Animated Score
-
-struct AnimatedScoreText: View {
-    let score: Int
-
-    var body: some View {
-        Text(score > 0 ? "+\(score)" : "\(score)")
-            .font(.body)
-            .fontWeight(.heavy)
-            .fontDesign(.rounded)
-            .foregroundStyle(score > 0 ? Theme.positive : score < 0 ? Theme.negative : Theme.textDim)
-            .frame(minWidth: 44, alignment: .trailing)
-            .contentTransition(.numericText(value: Double(score)))
-            .animation(.spring(response: 0.4), value: score)
-    }
-}

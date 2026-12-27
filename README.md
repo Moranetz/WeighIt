@@ -7,7 +7,7 @@ The idea nobody has checked usually looks like the strongest one.
 
 A startup is all over your feed. Maybe strangers love it. Maybe 26 of the first 40 posts came from staff, investors and friends. You list the explanations, add what you know, and mark what each fact does to each explanation. The one with the least against it comes first.
 
-That rule had a hole. An explanation you'd never tested had nothing against it, so it won. Add a blank idea to one of the app's own examples and it used to take first place. The iPhone version now needs at least half the evidence rated before it names a leader. The Android version still has the old problem.
+That rule had a hole. An explanation you'd never tested had nothing against it, so it won. Add a blank idea to one of the app's own examples and it used to take first place. Now it needs at least half the evidence rated before it names a leader.
 
 The app also points out facts that fit every explanation, such as "everyone is talking about it". And it asks how sure you are and when to check back, because a good argument on the day can still turn out wrong. It can't tell whether you left out the true explanation.
 
@@ -27,7 +27,7 @@ Boards stay on your phone, and you can export one as text.
 
 **iPhone:** open `WeighIt.xcodeproj` in Xcode and run it on iOS 17 or later.
 
-**Android:** open `android-app` in Android Studio. This version is older. It still ranks by total score, so it can still put an unchecked idea first.
+**Android:** open `android-app` in Android Studio. It uses the same ranking as the iPhone version but has no reminders, so it can't ask you later whether you were right.
 
 ## Where to look
 
