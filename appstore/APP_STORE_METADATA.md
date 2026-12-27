@@ -1,7 +1,7 @@
-# Weigh It — App Store Metadata
+# App Store text
 
 ## App Name
-Weigh It
+Reckon: Decision Log
 
 ## Subtitle
 Think Clearly, Decide Better
@@ -17,23 +17,17 @@ Secondary: Education
 Free
 
 ## Description
-Stop deciding from your gut. Start deciding from evidence.
+A decision is easiest to fool yourself about while you're still making it.
 
-Weigh It is a decision-analysis tool for structured thinking. Test hypotheses. Weigh evidence. See your cognitive biases before they see you.
+Write the decision as two or more explanations. Log what you've seen, how far you trust each source, and what each fact does to each explanation. The one with the least against it comes first, and Reckon won't name a leader until at least half the evidence has been rated against it.
 
-STRUCTURED HYPOTHESIS TESTING
-Frame your decision as competing hypotheses. For each one, log evidence for and against. Watch the balance shift as you add data instead of gut feelings.
+It points out facts that fit every explanation, because those can't help you choose. If all your ratings for one idea point the same way, it asks what might break the pattern.
 
-EVIDENCE WEIGHTING
-Not all evidence is equal. Assign weights based on reliability, relevance, and source quality. The tool calculates what your evidence actually supports — not what you wish it supported.
+Say how sure you are and pick a date to check back. Reckon reminds you, and you record whether you were right.
 
-COGNITIVE BIAS VISIBILITY
-The app flags when your evidence pattern matches known cognitive biases — confirmation bias, anchoring, availability heuristic. See your blind spots in real-time.
+The method is Analysis of Competing Hypotheses, developed by Richards Heuer at the CIA. The app can't tell if you've left out the true explanation.
 
-LOCAL & PRIVATE
-All your decisions stay on your device. No cloud. No accounts. Your thinking process is nobody's business.
-
-For anyone who makes important decisions and wants to make them better.
+Your decisions stay on your phone. There's no account, and you can export any board as text.
 
 ## Keywords
 decision,analysis,thinking,bias,evidence,hypothesis,critical thinking,rationality,logic,judgment

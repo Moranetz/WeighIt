@@ -1,11 +1,11 @@
-Reckon keeps a decision honest while you are still making it.
+A decision is easiest to fool yourself about while you're still making it.
 
-Write the decision as two or more hypotheses. Under each one, log what you have seen for it and against it, and how far you trust the source. The balance moves as the evidence comes in, so you can see which hypothesis is carrying the weight and which one you were hoping would.
+Write the decision as two or more explanations. Log what you've seen, how far you trust each source, and what each fact does to each explanation. The one with the least against it comes first, and Reckon won't name a leader until at least half the evidence has been rated against it.
 
-The method is Analysis of Competing Hypotheses, the structured technique intelligence analysts use when the stakes are high and the evidence is thin.
+It points out facts that fit every explanation, because those can't help you choose. If all your ratings for one idea point the same way, it asks what might break the pattern.
 
-When the pattern of what you logged matches a known bias, Reckon says so. It flags confirmation bias when every entry supports the hypothesis you started with, anchoring when the first number never moved, and availability when the loudest evidence is simply the newest.
+Say how sure you are and pick a date to check back. Reckon reminds you, and you record whether you were right.
 
-Every decision stays on your phone. No account and no cloud.
+The method is Analysis of Competing Hypotheses, developed by Richards Heuer at the CIA. The app can't tell if you've left out the true explanation.
 
-Built for the decisions you will have to explain later: a hire, a lease, a treatment, a move.
+Your decisions stay on your phone. There's no account, and you can export any board as text.
