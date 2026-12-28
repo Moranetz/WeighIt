@@ -520,6 +520,7 @@ struct RatingPickerView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -538,6 +539,7 @@ struct RatingPickerView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
