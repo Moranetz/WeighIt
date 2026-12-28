@@ -122,9 +122,7 @@ struct HypothesisRow: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        // Solid surface only. No leading-edge ribbon (impeccable.style #5,
-        // "the signature AI tell"), no chromatic gradient leak. The 10pt
-        // color dot carries identity by itself.
+        // One solid surface. The dot alone carries the color.
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Theme.surface)
@@ -477,7 +475,7 @@ struct SteelmanSheet: View {
                         .padding(.horizontal, 18)
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity)
-                        .background(Theme.accent, in: Capsule()).primaryCTAGlow()
+                        .background(Theme.accent, in: Capsule())
                     }
                 }
                 .padding(.bottom, 24)

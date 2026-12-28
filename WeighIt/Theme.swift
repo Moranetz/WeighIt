@@ -102,19 +102,6 @@ extension View {
     }
 }
 
-// MARK: - Primary CTA Glow (no-op)
-// Kept as a no-op stub so existing call sites still compile. The actual
-// glow has been removed — colored box-shadow glows on dark surfaces are
-// listed by impeccable.style as anti-pattern #14 ("dark mode with glowing
-// accents", the cyberpunk AI tell). Hierarchy comes from solid color +
-// type weight, not from radiating light.
-
-extension View {
-    func primaryCTAGlow(strength: Double = 0.40, radius: CGFloat = 14) -> some View {
-        self
-    }
-}
-
 // MARK: - Section Label
 
 struct SectionLabel: View {
@@ -167,12 +154,7 @@ extension View {
 }
 
 // MARK: - Drawn Star (onboarding hero)
-// A crisp vector star standing in for the SF Symbol + Gaussian-blur glow
-// combo, which reads as the "neon on near-black" tell (impeccable.style
-// #14 — colored glow blobs on dark grounds). This is a flat-filled shape
-// with one directional shading pass (light from upper right, so the
-// lower-left facet reads slightly darker) and a thin, unblurred halo ring
-// at low opacity — the hand-made poster look, not a bloom.
+// A flat star with one shaded facet, lit from the upper right, and a thin ring around it.
 
 struct StarShape: Shape {
     var points: Int = 5
