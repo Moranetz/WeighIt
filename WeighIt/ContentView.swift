@@ -1491,7 +1491,7 @@ struct CalibrationView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
-            Image(systemName: "telescope")
+            Image(systemName: "binoculars")
                 .font(.system(size: 44))
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 60)
