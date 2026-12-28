@@ -27,11 +27,7 @@ struct BoardView: View {
         board.question == "Should I work out today or rest?"
     }
 
-    /// -reckonRevealCalibration 1 lifts the calibration block to the top of the board for a
-    /// capture. It normally appears only once a verdict is written and then sits far below the
-    /// fold, and four attempts to scroll a capture down to it failed on 2026-09-05. Putting it
-    /// where a screenshot can see it proves the row and its copy render; it says nothing about
-    /// where the row sits on a real board, and the ledger states that rather than implying it.
+    /// Debug builds only: moves the calibration card to the top so a screenshot can reach it.
     private var revealCalibrationForCapture: Bool {
         #if DEBUG
         return UserDefaults.standard.bool(forKey: "reckonRevealCalibration")
@@ -656,8 +652,7 @@ struct BoardView: View {
 
     /// Tutorial coachmark — a friendly inline card at the top of the tutorial board
     /// guiding the user through their first interactions. Auto-fades when dismissed.
-    /// Designed to read like a Steve Jobs welcome note, not a forced-march onboarding
-    /// overlay. The user can ignore it and the tutorial board still works as a normal board.
+    /// It can be ignored: the tutorial board works like any other board.
     private var tutorialCoachmark: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {

@@ -1,20 +1,11 @@
 import SwiftUI
 
-// MARK: - Theme — "The Night Sky As A Place"
+// MARK: - Theme: a night sky
 //
-// 2026-09-02: the flat near-black ground read as a rectangle with dots, not a
-// sky — bar_audit G1 (dark AND desaturated) failed on every screen. The fix
-// isn't a filter, it's a WORLD: a deep saturated indigo-blue ground that
-// warms toward a horizon glow at the bottom, a Milky Way band, stars in three
-// sizes, and a treeline so the sky sits on land. Chroma lives in the ground
-// (a large, low-frequency field — halation-safe); text stays a restrained
-// cream so nothing shimmers at small sizes (dark_mode_chroma_in_fields).
-//
-//   1. Ground carries the world (fleet-loop research: chrome load kills a
-//      screen faster than any single component choice).
-//   2. Chroma in the FIELD, restraint in the GLYPHS.
-//   3. One accent, ember orange, used for the one thing on each screen.
-//   4. No glow filters — a hand-drawn poster, not a bloom.
+// The ground is a deep indigo that warms toward the horizon, with a Milky Way
+// band, stars in three sizes and a treeline. The color sits in the background,
+// and text stays a plain cream so small type is easy to read. Orange marks the
+// one important thing on each screen. No glow filters.
 
 enum Theme {
     // Ground — deep saturated indigo-blue, matching the sky's zenith tone.
@@ -26,8 +17,8 @@ enum Theme {
     // Card surfaces — translucent white over the indigo ground, so cards
     // read as a lighter, cooler indigo rather than a separate material.
     // Opaque now — a translucent card let the Milky Way and stars show
-    // through as bright dots inside text fields and card bodies (2026-09-02
-    // readback). The sky belongs to the ground; cards are solid material
+    // through as bright dots inside text fields and card bodies.
+    // The sky belongs to the ground; cards are solid material
     // sitting on it, visible only in the gaps between them.
     static let surface = Color(hex: "2B2F6E")
     static let surfaceRaised = Color(hex: "343978")
@@ -55,12 +46,7 @@ enum Theme {
     // Semantic.
     static let positive = Color(hex: "34D399")
     static let negative = Color(hex: "F87171")
-    /// Negative's INK value, for type on the elevated card. Round 113 (2026-09-05): `negative`
-    /// itself measures Lc 45.9 there, weaker than plain secondary text at 65.2, so using it as
-    /// type would trade legibility for signal. Round 114, once the row was finally photographed:
-    /// lightness 88 measured Lc 76.3 and read as near-white on this blue, which bought contrast
-    /// and spent the warning. Lightness 84 measures Lc 67.8, still clear of body text, and still
-    /// visibly red. Same hue and saturation throughout.
+    /// The red for words. `negative` itself is too dark to read as small text on a card.
     static let negativeInk = Color(hex: "FBB1B1")
     static let warning = Color(hex: "FBBF24")
 
@@ -105,9 +91,7 @@ struct CardStyle: ViewModifier {
                         lineWidth: 0.75
                     )
             )
-            // One ambient shadow — neutral near-black, no chromatic bloom.
-            // Per impeccable.style #14, colored box-shadow glows on dark are
-            // the signature cyberpunk/AI-slop tell.
+            // One neutral shadow. A colored glow would compete with the orange.
             .shadow(color: Color.black.opacity(0.40), radius: 12, y: 4)
     }
 }

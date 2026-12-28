@@ -295,8 +295,7 @@ struct BoardListSheet: View {
         NavigationStack {
             ZStack {
                 // The board list is its own place in the same sky, not a
-                // system sheet — the previous default background showed as
-                // 99% near-neutral chrome under bar_audit.
+                // system sheet.
                 SkyBackground(seed: 55)
 
                 List {
@@ -1718,9 +1717,7 @@ enum NotificationManager {
     }
 
     /// Returns false when the reminder could not be scheduled because notifications are off.
-    /// Fleet round 113 (2026-09-05): this returned quietly, so tapping a check-in date lit the
-    /// chip and set the board's date while the reminder was never created. On a decision log,
-    /// the check-in is the product, and a user was shown one that could not arrive.
+    /// The board uses this to say so, instead of showing a date whose reminder can't arrive.
     @discardableResult
     static func scheduleCheckIn(boardID: UUID, question: String, fireAt date: Date) async -> Bool {
         let granted = await requestPermissionIfNeeded()
