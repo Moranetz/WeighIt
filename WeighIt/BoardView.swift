@@ -319,6 +319,7 @@ struct BoardView: View {
                     },
                     onClose: { selectedCell = nil }
                 )
+                .id(cell)   // a new cell is a new note: without this the last note stays, and typing saves it here too
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
