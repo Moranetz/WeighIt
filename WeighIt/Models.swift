@@ -152,6 +152,8 @@ struct CellKey: Hashable, Codable {
 
 // MARK: - Hypothesis
 
+// A field added after the first release needs a default or an optional type,
+// or a database from before it was added refuses to open.
 @Model
 final class Hypothesis {
     var id: UUID
@@ -164,27 +166,27 @@ final class Hypothesis {
     /// stated falsifier actually showed up in evidence — surfacing the structural
     /// difference between reasoning (committing to falsifiers up front) and
     /// rationalization (adjusting standards to fit conclusions).
-    var falsifier: String
+    var falsifier: String = ""
 
     /// Prior probability for this hypothesis in strict Bayes mode (0...1). Default
     /// is 0.0, which Reckon interprets as "use uniform prior across active hypotheses
     /// at compute time." User-edited priors are treated literally and normalized.
     /// Forces base-rate thinking up front — the most common cognitive failure ACH
     /// users skip.
-    var priorProbability: Double
+    var priorProbability: Double = 0
 
     /// Auxiliary assumptions this hypothesis depends on. Quine-Duhem awareness: when
     /// evidence "falsifies" a hypothesis, the failure may actually be in an auxiliary
     /// assumption, not the core hypothesis itself. Surfacing this field reminds users
     /// that refutation is conjunctive, not crisp.
-    var auxiliaryAssumptions: String
+    var auxiliaryAssumptions: String = ""
 
     /// Steel-manned case for this hypothesis: the strongest version of the argument
     /// FOR it. Captured before "dimming" (ruling out) so users have to engage with
     /// the strongest version of a disfavored position before discarding it. Fixes
     /// the most common ACH failure: rating a disfavored hypothesis dismissively,
     /// then ruling it out — never actually wrestling with its strongest form.
-    var steelmanCase: String
+    var steelmanCase: String = ""
 
     init(name: String = "", colorHex: String = "EF8B6E", sortOrder: Int = 0, falsifier: String = "") {
         self.id = UUID()
@@ -262,20 +264,20 @@ final class Board {
     /// the app surface a per-user calibration curve over time across many boards.
     var confidence: Int?            // 0...100, set when conclusion is locked
     var checkInDate: Date?           // user-set reminder date for outcome review
-    var actualOutcome: String        // filled in at check-in: what actually happened
+    var actualOutcome: String = ""        // filled in at check-in: what actually happened
     var outcomeAccuracy: Int?        // user's self-rating: was the leading hypothesis right? (0...100)
     var outcomeReviewedAt: Date?     // when the user actually came back
 
     /// Whether this board is a template — a reusable hypothesis structure with no
     /// real ratings. Templates appear above starter archetypes in the picker.
-    var isTemplate: Bool
-    var templateName: String
+    var isTemplate: Bool = false
+    var templateName: String = ""
 
     /// Pre-mortem: after writing a conclusion, the user imagines the conclusion was
     /// wrong in a year and writes what plausibly went wrong. Forces a final
     /// falsificationist beat AFTER the verdict — catches the wishful thinking that
     /// even refutation-first scoring misses.
-    var preMortem: String
+    var preMortem: String = ""
 
     @Relationship(deleteRule: .cascade) var hypotheses: [Hypothesis]
     @Relationship(deleteRule: .cascade) var evidences: [Evidence]
