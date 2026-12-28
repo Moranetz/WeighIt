@@ -4,6 +4,9 @@ import SwiftData
 
 @main
 struct WeighItApp: App {
+    private static let recordTypes: [any PersistentModel.Type] = [Board.self, Hypothesis.self, Evidence.self, CellRating.self]
+    private let records = Records.open(Self.recordTypes)
+
     init() {
         #if DEBUG
         DebugLaunchArgs.applyOnboardingBypass()
@@ -12,13 +15,14 @@ struct WeighItApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .preferredColorScheme(.dark)
-                .onReceive(Timer.publish(every: 10, on: .main, in: .common).autoconnect()) { _ in
-                    ReviewManager.shared.addPlayTime(10)
-                }
+            RecordsGate(records, types: Self.recordTypes) {
+                ContentView()
+                    .preferredColorScheme(.dark)
+                    .onReceive(Timer.publish(every: 10, on: .main, in: .common).autoconnect()) { _ in
+                        ReviewManager.shared.addPlayTime(10)
+                    }
+            }
         }
-        .modelContainer(for: [Board.self, Hypothesis.self, Evidence.self, CellRating.self])
     }
 }
 
