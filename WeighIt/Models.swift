@@ -424,16 +424,15 @@ final class Board {
 
     // MARK: Bayesian core
 
-    /// Effective prior for a hypothesis: respects user-set priors when meaningfully
-    /// nonzero, otherwise distributes uniformly across active hypotheses. Always
+    /// Effective prior for a hypothesis: uses the ones the user set and an even
+    /// share for the rest. Always
     /// normalized so all active hypotheses sum to 1.0.
     func effectivePrior(for hypothesis: Hypothesis) -> Double {
         guard !hypothesis.isRuledOut else { return 0 }
-        let totalUserPrior = activeHypotheses.reduce(0.0) { $0 + max(0, $1.priorProbability) }
-        if totalUserPrior > 0.001 {
-            return max(0, hypothesis.priorProbability) / totalUserPrior
-        }
-        return 1.0 / Double(activeHypotheses.count)
+        // An idea left on "auto" is stored as 0. It counts as an even share, never as impossible.
+        let even = 1.0 / Double(activeHypotheses.count)
+        func weight(_ h: Hypothesis) -> Double { h.priorProbability > 0.001 ? h.priorProbability : even }
+        return weight(hypothesis) / activeHypotheses.reduce(0.0) { $0 + weight($1) }
     }
 
     /// Bayesian posterior probability for a hypothesis given current evidence. Uses

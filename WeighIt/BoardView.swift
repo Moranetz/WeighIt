@@ -206,7 +206,7 @@ struct BoardView: View {
                     SectionLabel(text: plainEnglishMode ? "Evidence" : "Observation log",
                                  icon: plainEnglishMode ? "doc.text" : "binoculars")
                     Text(plainEnglishMode
-                         ? "Each piece of evidence weighted by trust × relevance."
+                         ? "The order counts strikes. Trust and relevance dim the stars and settle ties."
                          : "Each piece of evidence is one observation. Sky × view is your condition.")
                         .font(.caption)
                         .foregroundStyle(Theme.textDim)
