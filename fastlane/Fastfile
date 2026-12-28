@@ -45,9 +45,8 @@ platform :ios do
     )
   end
 
-  # Metadata only. The LIVE record is com.melmarion.WeighIt (1.0 READY_FOR_DISTRIBUTION); the
-  # 2026-05-16 identity wipe renamed this repo's bundle to com.moranetz.WeighIt, which would have
-  # created a second app and orphaned the live one.
+  # Store text only. The app on the App Store is com.melmarion.WeighIt, and uploading under any
+  # other ID would create a second app.
   lane :listing do
     upload_to_app_store(
       app_identifier: "com.melmarion.WeighIt",
