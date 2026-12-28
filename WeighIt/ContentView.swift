@@ -194,7 +194,8 @@ struct ContentView: View {
                         showAISeed = true
                     }
                 },
-                templates: templates
+                templates: templates,
+                onDeleteTemplate: { context.delete($0) }
             )
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
@@ -650,6 +651,7 @@ struct ExamplePickerView: View {
     let onAISeed: (() -> Void)?
     let onAISeedWithPrompt: ((String) -> Void)?
     let templates: [Board]
+    let onDeleteTemplate: ((Board) -> Void)?
     @State private var quickPrompt: String = ""
     @FocusState private var quickPromptFocused: Bool
 
@@ -659,7 +661,8 @@ struct ExamplePickerView: View {
         onPickTemplate: ((Board) -> Void)? = nil,
         onAISeed: (() -> Void)? = nil,
         onAISeedWithPrompt: ((String) -> Void)? = nil,
-        templates: [Board] = []
+        templates: [Board] = [],
+        onDeleteTemplate: ((Board) -> Void)? = nil
     ) {
         self.onPick = onPick
         self.onSkip = onSkip
@@ -667,6 +670,7 @@ struct ExamplePickerView: View {
         self.onAISeed = onAISeed
         self.onAISeedWithPrompt = onAISeedWithPrompt
         self.templates = templates
+        self.onDeleteTemplate = onDeleteTemplate
     }
 
     var body: some View {
@@ -751,7 +755,7 @@ struct ExamplePickerView: View {
                     // Saved user templates (if any)
                     if !templates.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("YOUR TEMPLATES")
+                            Text("YOUR TEMPLATES · HOLD TO DELETE")
                                 .font(.system(size: 10, weight: .heavy))
                                 .tracking(1.4)
                                 .foregroundStyle(Theme.textDim)
@@ -763,6 +767,9 @@ struct ExamplePickerView: View {
                                 ForEach(templates) { tpl in
                                     TemplateCard(template: tpl) {
                                         onPickTemplate?(tpl)
+                                    }
+                                    .contextMenu {
+                                        Button("Delete template", systemImage: "trash", role: .destructive) { onDeleteTemplate?(tpl) }
                                     }
                                 }
                             }
