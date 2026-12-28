@@ -90,6 +90,7 @@ struct ContentView: View {
                         } label: {
                             Image(systemName: "ellipsis.circle")
                                 .foregroundStyle(Theme.textSecondary)
+                                .accessibilityLabel("More")
                         }
                     }
                 }
