@@ -1,5 +1,7 @@
 # Reckon
 
+<img src="docs/applause-by-staff.jpg" width="440" alt="A lit red studio sign that says APPLAUSE BY STAFF.">
+
 [![iOS CI](https://github.com/Moranetz/WeighIt/actions/workflows/ios-ci.yml/badge.svg)](https://github.com/Moranetz/WeighIt/actions/workflows/ios-ci.yml)
 [![Android CI](https://github.com/Moranetz/WeighIt/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Moranetz/WeighIt/actions/workflows/android-ci.yml)
 
