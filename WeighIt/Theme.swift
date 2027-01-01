@@ -1,384 +1,199 @@
 import SwiftUI
 
-// MARK: - Theme: a night sky
+// MARK: - Theme: a wall of lit studio signs
 //
-// The ground is a deep indigo that warms toward the horizon, with a Milky Way
-// band, stars in three sizes and a treeline. The color sits in the background,
-// and text stays a plain cream so small type is easy to read. Orange marks the
-// one important thing on each screen. No glow filters.
+// Each explanation is a red sign in a yellow frame, like the one on the project page. Every fact
+// has a bulb on every sign, and a fact against an explanation puts its bulb out. Facts are on cream
+// cue cards. Yellow is for the next thing to press.
 
 enum Theme {
-    // Ground — deep saturated indigo-blue, matching the sky's zenith tone.
-    // Used for flat chrome (toolbar tint, sticky headers) so it reads as one
-    // continuous world rather than a patchwork of leftover neutrals.
-    static let bg = Color(hex: "10163E")
-    static let bgElevated = Color(hex: "1B2150")
-
-    // Card surfaces — translucent white over the indigo ground, so cards
-    // read as a lighter, cooler indigo rather than a separate material.
-    // Opaque now — a translucent card let the Milky Way and stars show
-    // through as bright dots inside text fields and card bodies.
-    // The sky belongs to the ground; cards are solid material
-    // sitting on it, visible only in the gaps between them.
-    static let surface = Color(hex: "2B2F6E")
-    static let surfaceRaised = Color(hex: "343978")
-    static let surfacePressed = Color(hex: "3D4384")
-
-    static let hairline = Color.white.opacity(0.14)
-    // The lit top edge of a card — light from the sky above, not a glow.
-    static let cardTopEdge = Color.white.opacity(0.38)
-
-    // Brand accent — saturated coral.
-    static let accent = Color(hex: "FF6B47")
-    static let accentMuted = Color(hex: "FF6B47").opacity(0.18)
-
-    // Secondary — vivid indigo for thought / depth.
-    static let accentSecondary = Color(hex: "818CF8")
-
-    // Text — lifted for higher contrast against the deeper ground.
-    // textPrimary brighter, textSecondary brighter, textDim lifted out
-    // of the read-as-disabled zone.
-    static let textPrimary = Color(hex: "FFFCF7")
-    static let textSecondary = Color(hex: "E0D8CE")
-    static let textDim = Color(hex: "C9BEB2")
-    static let textMuted = Color(hex: "9C9289")
-
-    // Semantic.
-    static let positive = Color(hex: "34D399")
-    static let negative = Color(hex: "F87171")
-    /// The red for words. `negative` itself is too dark to read as small text on a card.
-    static let negativeInk = Color(hex: "FBB1B1")
-    static let warning = Color(hex: "FBBF24")
-
-    // MARK: - The Night Sky
-    // Ground gradient: deep indigo-blue zenith, warming through a low-chroma
-    // dusk band, to an ember horizon glow — the light from somewhere. The
-    // path deliberately dips saturation around 341° before ramping the
-    // ember hue so the transition never sustains a violet band.
-    static let skyGroundStops: [Gradient.Stop] = [
-        .init(color: Color(hex: "04063F"), location: 0.0),
-        .init(color: Color(hex: "0A18A0"), location: 0.35),
-        .init(color: Color(hex: "221A74"), location: 0.60),
-        .init(color: Color(hex: "5C2032"), location: 0.80),
-        .init(color: Color(hex: "C24C0A"), location: 1.0),
-    ]
-
-    static let starWarm = Color(hex: "FFD9A8")
-    static let starCool = Color(hex: "AFCBFF")
-    static let ridge = Color(hex: "070912")
+    static let wallTop = Color(hex: "00708C")
+    static let wallBottom = Color(hex: "008CA6")
+    static let cream = Color(hex: "FFF8E6")
+    static let card = Color(hex: "FFF3D4")
+    static let field = Color(hex: "FFFCF2")
+    static let ink = Color(hex: "0B303B")
+    static let inkSoft = Color(hex: "3A5963")
+    static let line = Color(hex: "0B303B").opacity(0.22)
+    static let yellow = Color(hex: "FFD34D")
+    static let orange = Color(hex: "F58A1F")
+    static let red = Color(hex: "E3150F")
+    static let redHot = Color(hex: "FF5A38")
+    static let redOff = Color(hex: "7B2A26")
+    static let redInk = Color(hex: "A3120C")
+    static let rim = Color(hex: "7A1F08")
 }
 
-// MARK: - Card Modifier
-
-struct CardStyle: ViewModifier {
-    var inset: CGFloat = 20
-    var cornerRadius: CGFloat = 18
-
-    func body(content: Content) -> some View {
-        content
-            .padding(inset)
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                // Lit top edge — light from the sky above the card, not a glow.
-                // Brighter at the top, settling to the ordinary hairline below.
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(colors: [Theme.cardTopEdge, Theme.hairline],
-                                       startPoint: .top, endPoint: .bottom),
-                        lineWidth: 0.75
-                    )
-            )
-            // One neutral shadow. A colored glow would compete with the orange.
-            .shadow(color: Color.black.opacity(0.40), radius: 12, y: 4)
+extension Font {
+    /// The slab letters on the signs. Grows with the phone's text size.
+    static func sign(_ size: CGFloat, _ style: Font.TextStyle = .title3) -> Font {
+        .custom("Rockwell-Bold", size: size, relativeTo: style)
     }
 }
 
-extension View {
-    func cardStyle(inset: CGFloat = 20, cornerRadius: CGFloat = 18) -> some View {
-        modifier(CardStyle(inset: inset, cornerRadius: cornerRadius))
-    }
-}
-
-// MARK: - Section Label
-
-struct SectionLabel: View {
-    let text: String
-    var icon: String? = nil
-
+struct Wall: View {
     var body: some View {
-        HStack(spacing: 6) {
-            if let icon {
-                Image(systemName: icon)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            Text(text)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.textSecondary)
-        }
+        LinearGradient(colors: [Theme.wallTop, Theme.wallBottom], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
     }
 }
 
-// MARK: - Field Style
+// MARK: - Bulbs
 
-struct CelestialFieldStyle: ViewModifier {
-    var isFocused: Bool = false
+/// What one fact does to one sign.
+enum Bulb: Hashable {
+    case lit, out, empty
 
-    func body(content: Content) -> some View {
-        content
-            .padding(14)
-            .background(
-                // Opaque, and a touch recessed relative to the card it sits in —
-                // a field cut into the surface, not another window onto the sky.
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color(hex: "1E2158"))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(
-                        isFocused ? Theme.accent : Theme.hairline,
-                        lineWidth: isFocused ? 1.5 : 0.5
-                    )
-            )
-            .animation(.easeOut(duration: 0.18), value: isFocused)
+    init(_ rating: Rating?) {
+        guard let rating else { self = .empty; return }
+        self = rating.value < 0 ? .out : .lit
     }
 }
 
-extension View {
-    func celestialField(isFocused: Bool = false) -> some View {
-        modifier(CelestialFieldStyle(isFocused: isFocused))
-    }
-}
-
-// MARK: - Drawn Star (onboarding hero)
-// A flat star with one shaded facet, lit from the upper right, and a thin ring around it.
-
-struct StarShape: Shape {
-    var points: Int = 5
-    var innerRatio: CGFloat = 0.5
-
-    func path(in rect: CGRect) -> Path {
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let outerRadius = min(rect.width, rect.height) / 2
-        let innerRadius = outerRadius * innerRatio
-        var path = Path()
-        let step = Double.pi / Double(points)
-        for i in 0..<(points * 2) {
-            let radius = i % 2 == 0 ? outerRadius : innerRadius
-            let angle = Double(i) * step - .pi / 2
-            let point = CGPoint(
-                x: center.x + CGFloat(cos(angle)) * radius,
-                y: center.y + CGFloat(sin(angle)) * radius
-            )
-            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        path.closeSubpath()
-        return path
-    }
-}
-
-struct DrawnStar: View {
-    var color: Color
-    var size: CGFloat = 64
-    var haloSize: CGFloat = 108
-    var pulse: Bool = false
+struct BulbView: View {
+    let bulb: Bulb
+    var size: CGFloat = 16
 
     var body: some View {
         ZStack {
-            Circle()
-                .stroke(color.opacity(0.42), lineWidth: 2.5)
-                .frame(width: haloSize, height: haloSize)
-
-            StarShape()
-                .fill(color)
-                .overlay(
-                    // Shadow facet, lower-left.
-                    StarShape()
-                        .fill(LinearGradient(colors: [Color.black.opacity(0.32), .clear],
-                                              startPoint: .bottomLeading, endPoint: .center))
-                        .blendMode(.multiply)
-                )
-                .overlay(
-                    // Highlight facet, upper-right — the implied light source.
-                    StarShape()
-                        .fill(LinearGradient(colors: [Color.white.opacity(0.24), .clear],
-                                              startPoint: .topTrailing, endPoint: .center))
-                        .blendMode(.screen)
-                )
-                .compositingGroup()
-                .frame(width: size, height: size)
-                .shadow(color: color.opacity(0.45), radius: 7, y: 2)
-                .scaleEffect(pulse ? 1.05 : 1)
-        }
-    }
-}
-
-// MARK: - The Sky
-//
-// One background for every screen: a saturated indigo-blue ground, a Milky
-// Way band (a soft cloud of many tiny points, not a blur), and stars in
-// three sizes with a warm/cool mix. Drawn once per appearance — no
-// TimelineView — so it costs nothing on a screen that scrolls (BoardView) or
-// rebuilds on every keystroke (the matrix). `treeline` adds a thin dark
-// ridge silhouette along the bottom edge so the sky sits on land; use it on
-// screens that read as "a place" (home, calibration) and leave it off where
-// a sheet or modal is transient (onboarding, example picker, AI seed).
-
-struct SkyBackground: View {
-    var seed: UInt64 = 1
-    var treeline: Bool = false
-
-    var body: some View {
-        ZStack {
-            LinearGradient(gradient: Gradient(stops: Theme.skyGroundStops),
-                           startPoint: .top, endPoint: .bottom)
-
-            SkyFieldView(seed: seed)
-
-            if treeline {
-                VStack(spacing: 0) {
-                    Spacer()
-                    RidgelineShape(seed: seed &+ 900)
-                        .fill(Theme.ridge)
-                        .frame(height: 56)
+            switch bulb {
+            case .lit:
+                Circle()
+                    .fill(RadialGradient(colors: [.white, Color(hex: "FFE88A"), Color(hex: "FFC22E")],
+                                         center: .init(x: 0.4, y: 0.35), startRadius: 0, endRadius: size * 0.6))
+                    .shadow(color: Color(hex: "FFD34D").opacity(0.9), radius: size * 0.35)
+            case .out:
+                Circle().fill(Color(hex: "35100E"))
+                Circle().strokeBorder(Color(hex: "B98A7C"), lineWidth: 1.5)
+                Path { p in
+                    p.move(to: CGPoint(x: size * 0.3, y: size * 0.3))
+                    p.addLine(to: CGPoint(x: size * 0.7, y: size * 0.7))
                 }
+                .stroke(Color(hex: "B98A7C"), lineWidth: 1.5)
+            case .empty:
+                Circle().strokeBorder(Theme.cream.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2.5]))
             }
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+        .frame(width: size, height: size)
     }
 }
 
-/// The Milky Way band + the ambient starfield, drawn in one Canvas pass.
-private struct SkyFieldView: View {
-    let seed: UInt64
+// MARK: - The sign
+
+/// A red panel in a yellow frame. `light` runs from 0, switched off, to 1.
+struct SignBox<Content: View>: View {
+    let light: Double
+    var frame: CGFloat = 8
+    var corner: CGFloat = 20
+    @ViewBuilder let content: Content
 
     var body: some View {
-        GeometryReader { geo in
-            Canvas { context, size in
-                drawMilkyWay(&context, size: size)
-                drawStars(&context, size: size)
+        content
+            .frame(maxWidth: .infinity)
+            .background {
+                ZStack {
+                    Theme.redOff
+                    RadialGradient(colors: [Theme.redHot, Theme.red], center: .center, startRadius: 0, endRadius: 210)
+                        .opacity(light)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: corner - frame + 2, style: .continuous))
             }
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-    }
-
-    /// A diagonal band of many tiny, low-alpha points — dense near its
-    /// centerline, thinning toward the edges (three summed uniforms stand
-    /// in for a Gaussian without pulling in extra machinery). Kept out of
-    /// the bottom quarter so it never muddies the horizon glow.
-    private func drawMilkyWay(_ context: inout GraphicsContext, size: CGSize) {
-        var rng = SeededGenerator(seed: seed &+ 500)
-        // Endpoints chosen just outside the frame so the sampled segment
-        // (not a length*angle projection that mostly misses the screen)
-        // maps almost entirely onto visible pixels.
-        let a = CGPoint(x: size.width * -0.15, y: size.height * 0.02)
-        let b = CGPoint(x: size.width * 1.15, y: size.height * 0.60)
-        let dx = b.x - a.x, dy = b.y - a.y
-        let segLength = max(1, (dx * dx + dy * dy).squareRoot())
-        let dir = CGVector(dx: dx / segLength, dy: dy / segLength)
-        let perp = CGVector(dx: -dir.dy, dy: dir.dx)
-        let bandWidth = size.width * 0.24
-        let ceiling = size.height * 0.76
-        let count = 2600
-
-        for _ in 0..<count {
-            let along = Double.random(in: 0...segLength, using: &rng)
-            // Two summed uniforms (not one) so the band keeps a visible,
-            // brighter core rather than a uniform-density strip.
-            let g = (Double.random(in: -1...1, using: &rng)
-                     + Double.random(in: -1...1, using: &rng)) / 2
-            let perpOffset = g * bandWidth
-            let x = a.x + dir.dx * along + perp.dx * perpOffset
-            let y = a.y + dir.dy * along + perp.dy * perpOffset
-            guard x > -4, x < size.width + 4, y > -4, y < ceiling else { continue }
-            // Denser near the centerline reads brighter there, same as a
-            // real Milky Way core — falloff comes from |g|, not just alpha jitter.
-            let core = max(0, 1 - abs(g))
-            let r = Double.random(in: 0.35...0.8, using: &rng)
-            let alpha = (0.07 + core * 0.24) * Double.random(in: 0.65...1.0, using: &rng)
-            let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
-            context.fill(Path(ellipseIn: rect), with: .color(Color(hex: "E8E2FF").opacity(alpha)))
-        }
-    }
-
-    /// Three size tiers: many tiny points, fewer mid stars, a handful of
-    /// large ones — mostly white with a deliberate warm/cool minority so
-    /// the sky reads as varied light, not a uniform dot grid.
-    private func drawStars(_ context: inout GraphicsContext, size: CGSize) {
-        var rng = SeededGenerator(seed: seed)
-
-        func starColor(_ r: inout SeededGenerator) -> Color {
-            let roll = Double.random(in: 0...1, using: &r)
-            if roll < 0.72 { return .white }
-            return roll < 0.86 ? Theme.starWarm : Theme.starCool
-        }
-
-        // Tier 1 — small, majority.
-        for _ in 0..<170 {
-            let x = Double.random(in: 0...size.width, using: &rng)
-            let y = Double.random(in: 0...size.height * 0.88, using: &rng)
-            let r = Double.random(in: 0.4...0.8, using: &rng)
-            let alpha = Double.random(in: 0.28...0.55, using: &rng)
-            let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
-            context.fill(Path(ellipseIn: rect), with: .color(starColor(&rng).opacity(alpha)))
-        }
-        // Tier 2 — medium, fewer.
-        for _ in 0..<38 {
-            let x = Double.random(in: 0...size.width, using: &rng)
-            let y = Double.random(in: 0...size.height * 0.85, using: &rng)
-            let r = Double.random(in: 1.0...1.5, using: &rng)
-            let alpha = Double.random(in: 0.45...0.72, using: &rng)
-            let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
-            context.fill(Path(ellipseIn: rect), with: .color(starColor(&rng).opacity(alpha)))
-        }
-        // Tier 3 — large, rare. A thin unblurred halo ring, not a glow.
-        for _ in 0..<9 {
-            let x = Double.random(in: 0...size.width, using: &rng)
-            let y = Double.random(in: 0...size.height * 0.6, using: &rng)
-            let r = Double.random(in: 1.6...2.2, using: &rng)
-            let color = starColor(&rng)
-            let alpha = Double.random(in: 0.7...0.95, using: &rng)
-            let haloRect = CGRect(x: x - r * 2.4, y: y - r * 2.4, width: r * 4.8, height: r * 4.8)
-            context.stroke(Path(ellipseIn: haloRect), with: .color(color.opacity(alpha * 0.35)), lineWidth: 0.6)
-            let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
-            context.fill(Path(ellipseIn: rect), with: .color(color.opacity(alpha)))
-        }
+            .overlay {
+                RoundedRectangle(cornerRadius: corner - frame + 2, style: .continuous)
+                    .strokeBorder(Theme.rim, lineWidth: 2)
+            }
+            .padding(frame)
+            .background {
+                RoundedRectangle(cornerRadius: corner, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(hex: "FFE27A"), Theme.yellow, Theme.orange],
+                                         startPoint: .top, endPoint: .bottom))
+                    .shadow(color: Color(hex: "00323F").opacity(0.45), radius: 0, y: 5)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: corner, style: .continuous)
+                            .strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear], startPoint: .top, endPoint: .center),
+                                          lineWidth: 1.5)
+                    }
+            }
     }
 }
 
-/// A thin, jagged ridge silhouette so the sky sits on land — deliberately
-/// irregular (varying peak heights), never a smooth wave.
-private struct RidgelineShape: Shape {
-    let seed: UInt64
+/// Letters that glow as far as the sign is lit.
+struct SignLetters: View {
+    let text: String
+    let light: Double
+    var size: CGFloat = 23
 
-    func path(in rect: CGRect) -> Path {
-        var rng = SeededGenerator(seed: seed)
-        var path = Path()
-        path.move(to: CGPoint(x: 0, y: rect.maxY))
-        let segments = 14
-        for i in 0...segments {
-            let x = rect.width * CGFloat(i) / CGFloat(segments)
-            let y = rect.maxY - CGFloat.random(in: 4...(rect.height * 0.92), using: &rng)
-            path.addLine(to: CGPoint(x: x, y: y))
-        }
-        path.addLine(to: CGPoint(x: rect.width, y: rect.maxY))
-        path.closeSubpath()
-        return path
+    var body: some View {
+        Text(text)
+            .font(.sign(size))
+            .foregroundStyle(light > 0 ? Theme.cream : Color(hex: "EBCDBE"))
+            .shadow(color: Color(hex: "FFB36B").opacity(light * 0.9), radius: 7)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-private struct SeededGenerator: RandomNumberGenerator {
-    var state: UInt64
-    init(seed: UInt64) { self.state = seed != 0 ? seed : 0xdeadbeef }
-    mutating func next() -> UInt64 {
-        state &+= 0x9E3779B97F4A7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
-        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
-        return z ^ (z >> 31)
+// MARK: - Cards and buttons
+
+extension View {
+    func cueCard() -> some View {
+        padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Theme.card)
+                    .shadow(color: Color(hex: "00323F").opacity(0.35), radius: 0, y: 4)
+            }
+            .environment(\.colorScheme, .light)
+    }
+
+    func inkField() -> some View {
+        padding(12)
+            .foregroundStyle(Theme.ink)
+            .tint(Theme.redInk)
+            .background(Theme.field, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.ink.opacity(0.4), lineWidth: 1))
+            .environment(\.colorScheme, .light)
+    }
+}
+
+/// The one yellow button on a screen.
+struct BigButton: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.sign(20))
+            .foregroundStyle(Theme.ink)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(hex: "FFE27A"), Theme.yellow], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: Theme.rim.opacity(0.75), radius: 0, y: configuration.isPressed ? 1 : 5)
+            }
+            .offset(y: configuration.isPressed ? 4 : 0)
+            .opacity(isEnabled ? 1 : 0.5)
+            .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+/// A quieter button. `onCard` swaps cream lines for ink.
+struct LineButton: ButtonStyle {
+    var onCard = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let color = onCard ? Theme.ink : Theme.cream
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(color)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(color.opacity(configuration.isPressed ? 0.2 : 0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(color.opacity(0.7), lineWidth: 1.5))
     }
 }

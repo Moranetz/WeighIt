@@ -13,41 +13,13 @@ enum Rating: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// Celestial icon vocabulary. Each rating is "what this observation does to the
-    /// star": brightens it, leaves it alone, or dims it. Replaces the old generic
-    /// hearts/thumbs-up — those were a brand mismatch in a star-map app.
-    var iconName: String {
-        switch self {
-        case .stronglySupports:    "sparkles"           // bright burst — confirms the star
-        case .supports:            "star.fill"          // confirmed star
-        case .irrelevant:          "circle.dotted"      // silent — neither dims nor brightens
-        case .contradicts:         "moon"               // partial dimming
-        case .stronglyContradicts: "moon.stars.fill"    // eclipsed — visible refutation
-        }
-    }
-
-    /// Analyst vocabulary — verbs an actual decision-maker would use, not horoscope
-    /// language. "Confirms / Bears out / Inconclusive / Cuts against / Falsifies"
-    /// echo the way Popper, Heuer, and forensic / intelligence analysts write about
-    /// evidence-vs-hypothesis fit. "Falsifies" especially: the strongest possible
-    /// claim that an observation has refuted a hypothesis (Popper's term).
     var label: String {
         switch self {
-        case .stronglySupports:    "Confirms"
-        case .supports:            "Bears out"
-        case .irrelevant:          "Inconclusive"
-        case .contradicts:         "Cuts against"
-        case .stronglyContradicts: "Falsifies"
-        }
-    }
-
-    var shortLabel: String {
-        switch self {
-        case .stronglySupports:    "confirms"
-        case .supports:            "bears out"
-        case .irrelevant:          "inconclusive"
-        case .contradicts:         "cuts against"
-        case .stronglyContradicts: "falsifies"
+        case .stronglySupports:    "Strongly for it"
+        case .supports:            "For it"
+        case .irrelevant:          "No difference"
+        case .contradicts:         "Against it"
+        case .stronglyContradicts: "Strongly against it"
         }
     }
 
@@ -76,19 +48,6 @@ enum Rating: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var color: Color {
-        switch self {
-        case .stronglySupports: Color(hex: "7EC49B")
-        case .supports: Color(hex: "A0CFA0")
-        case .irrelevant: Color(hex: "8A8278")
-        case .contradicts: Color(hex: "E8C47A")
-        case .stronglyContradicts: Color(hex: "D4746A")
-        }
-    }
-
-    var bgColor: Color {
-        color.opacity(0.15)
-    }
 }
 
 // MARK: - Weight
@@ -106,23 +65,21 @@ enum Weight: String, Codable, CaseIterable {
         }
     }
 
-    /// Sky-quality label for credibility (source trust). Astronomical metaphor:
-    /// a clear sky lets you see the truth; a cloudy one obscures it.
-    var skyLabel: String {
+    /// How sure you are that the fact is true.
+    var sureLabel: String {
         switch self {
-        case .high: "Clear"
-        case .medium: "Hazy"
-        case .low: "Cloudy"
+        case .high: "Sure"
+        case .medium: "Fairly sure"
+        case .low: "Not sure"
         }
     }
 
-    /// Sightline label for relevance (how directly the observation bears on the
-    /// hypothesis). Direct line of sight vs peripheral glimpse.
-    var sightLabel: String {
+    /// How much the fact matters to the question.
+    var mattersLabel: String {
         switch self {
-        case .high: "Direct"
-        case .medium: "Angle"
-        case .low: "Edge"
+        case .high: "Matters a lot"
+        case .medium: "Matters some"
+        case .low: "Matters a little"
         }
     }
 
@@ -134,13 +91,6 @@ enum Weight: String, Codable, CaseIterable {
         }
     }
 
-    var tip: String {
-        switch self {
-        case .high: "Very trustworthy / highly relevant"
-        case .medium: "Somewhat trustworthy / somewhat relevant"
-        case .low: "Uncertain source / tangentially relevant"
-        }
-    }
 }
 
 // MARK: - Cell Key
@@ -283,6 +233,12 @@ final class Board {
     @Relationship(deleteRule: .cascade) var evidences: [Evidence]
     @Relationship(deleteRule: .cascade) var cellRatings: [CellRating]
 
+    /// The day you picked has come and nobody has answered yet.
+    var isDue: Bool {
+        guard let date = checkInDate, confidence != nil else { return false }
+        return date <= Date() && outcomeReviewedAt == nil
+    }
+
     /// Records the answer once. nil means "can't tell": reviewed, but left out of the score.
     func review(accuracy: Int?, now: Date = Date()) {
         guard outcomeReviewedAt == nil else { return }
@@ -336,7 +292,7 @@ final class Board {
     }
 
     var displayName: String {
-        question.isEmpty ? "Untitled board" : String(question.prefix(50))
+        question.isEmpty ? "A board with no question yet" : question.count > 50 ? question.prefix(49) + "…" : question
     }
 
     // MARK: Cell Access
@@ -467,40 +423,6 @@ final class Board {
         return unnormalized[myIndex] / total
     }
 
-    /// Hypotheses ranked by Bayesian posterior probability (descending). Used when
-    /// strict Bayes mode is on. The leading hypothesis is the one with highest
-    /// posterior — accounting for both priors and likelihood ratios from evidence.
-    var rankedByBayesianPosterior: [(hypothesis: Hypothesis, posterior: Double)] {
-        activeHypotheses
-            .map { ($0, bayesianPosterior(for: $0)) }
-            .sorted { $0.1 > $1.1 }
-    }
-
-    /// Inference-to-the-Best-Explanation score: explanatory completeness × consistency.
-    /// A hypothesis "best explains" the evidence if it accounts for many observations
-    /// (high support count) with few contradictions. Different from refutation-first
-    /// (which only counts negatives) and from Bayesian (which integrates priors). Used
-    /// when both refutation-first and Bayesian rankings disagree as a tiebreaker frame.
-    func ibeScore(for hypothesis: Hypothesis) -> Double {
-        guard !hypothesis.isRuledOut else { return 0 }
-        var supportPower = 0.0
-        var contradictPower = 0.0
-        for ev in evidences {
-            guard let r = rating(evidenceID: ev.id, hypothesisID: hypothesis.id) else { continue }
-            let weight = ev.credWeight.multiplier * ev.relWeight.multiplier
-            if r.value > 0 { supportPower += Double(r.value) * weight }
-            if r.value < 0 { contradictPower += Double(abs(r.value)) * weight }
-        }
-        // Best-explanation: rewards explained evidence, penalizes contradiction
-        return supportPower - contradictPower
-    }
-
-    var rankedByIBE: [(hypothesis: Hypothesis, score: Double)] {
-        activeHypotheses
-            .map { ($0, ibeScore(for: $0)) }
-            .sorted { $0.1 > $1.1 }
-    }
-
     /// Conjunction-fallacy detection: hypotheses whose names share substantial overlap
     /// or that contain "and" / "or" combining clauses. By definition, P(X ∧ Y) ≤ P(X),
     /// so a hypothesis like "X and Y" can never be more probable than "X" alone.
@@ -510,7 +432,7 @@ final class Board {
         for h in activeHypotheses {
             let lower = h.name.lowercased()
             if lower.contains(" and ") || lower.contains(" plus ") || lower.contains("&") {
-                warnings.append((h, "Has 'and'. A conjunction is less likely than either part alone"))
+                warnings.append((h, "says two things. Both being true is less likely than either one alone."))
             }
         }
         // Detect substantial name-overlap pairs
@@ -521,7 +443,7 @@ final class Board {
                 let b = Set(active[j].name.lowercased().split(separator: " ").map(String.init).filter { $0.count > 4 })
                 let shared = a.intersection(b)
                 if shared.count >= 2 {
-                    warnings.append((active[i], "Overlaps with '\(active[j].name)'. Make sure they're truly competing"))
+                    warnings.append((active[i], "is close to “\(active[j].name)”. Make sure they can't both be true."))
                     break
                 }
             }
@@ -529,23 +451,16 @@ final class Board {
         return warnings
     }
 
-    /// Astronomical metaphor: a star's "stability" — its steadiness under observation.
-    /// Lower refutation pressure = more stable. Returned as 0...1 where 1 is perfectly
-    /// stable (nothing has dimmed it). Used to drive star-brightness visualization.
-    func stability(for hypothesis: Hypothesis) -> Double {
-        guard !hypothesis.isRuledOut else { return 0 }
-        let weighted = weightedRefutation(for: hypothesis)
-        // Each cell can contribute up to 2 (strong contradicts) × 9 (high×high) = 18 to refutation.
-        // Use evidence count to scale max, falling back to 1 to avoid div by zero.
-        let cellCount = max(1, evidences.count)
-        let maxPossibleRefutation = Double(cellCount) * 18.0
-        let normalized = weighted / maxPossibleRefutation
-        return max(0, 1.0 - normalized)
+    /// How brightly the sign is lit, 0 to 1. It's off until half the facts are checked, and
+    /// each fact against the explanation takes some light away.
+    func light(for hypothesis: Hypothesis) -> Double {
+        guard !hypothesis.isRuledOut, isCheckedEnough(hypothesis) else { return 0 }
+        let rated = evidences.filter { rating(evidenceID: $0.id, hypothesisID: hypothesis.id) != nil }.count
+        return max(0.12, 1 - 0.95 * Double(refutationCount(for: hypothesis)) / Double(rated))
     }
 
     /// Hypotheses ranked by Heuer's ACH technique: fewest refutations first, with a
-    /// tiebreaker on most support. The "leading" hypothesis is the steadiest star —
-    /// the one that no observation has knocked down.
+    /// tiebreaker on most support.
     var rankedHypotheses: [(hypothesis: Hypothesis, score: Int, refutations: Int, supports: Int)] {
         activeHypotheses
             .compactMap { h in
@@ -584,31 +499,29 @@ final class Board {
         guard activeHypotheses.count > 1 else {
             return ("Nothing to compare", "One explanation on its own always wins. Add another that could also be true.")
         }
-        guard let top = rankedHypotheses.first, !evidences.isEmpty else {
-            return ("Not checked yet", "Add something you know, then rate it against each explanation.")
+        if filledCells == 0, activeHypotheses.filter({ !$0.name.isBlank }).count < 2 {
+            return ("Start with the signs", "Write down two or more explanations that could be true, including one you don't like.")
+        }
+        guard let top = rankedHypotheses.first, filledCells > 0 || evidences.contains(where: { !$0.text.isBlank }) else {
+            return ("Not checked yet", "Add something you know, then check it against each explanation.")
         }
         if let next = checkNext {
-            let name = next.name.isEmpty ? "the top explanation" : "\"\(next.name)\""
-            return ("Not checked yet", "Rate more evidence for \(name) before trusting this order.")
+            let name = next.name.isEmpty ? "the top explanation" : "“\(next.name)”"
+            return ("Not checked yet", "Check more facts against \(name) before you trust the order.")
         }
         if top.refutations > top.supports {
             return ("None of these fits well", "Even the top explanation has more against it than for it. The right one may not be on your list.")
         }
         if stillTied.count > 1 {
-            return ("Still open", "\(stillTied.count) explanations have the same number of refutations. Find evidence that would count against only one of them.")
+            return ("Still open", "\(stillTied.count) explanations have the same number of facts against them. Look for a fact that would count against only one.")
         }
-        return ("Ahead so far", "Fewest refutations first, then most support. New evidence can change this.")
+        return (Self.aheadTitle, "\(top.hypothesis.name.isEmpty ? "One explanation" : "“\(top.hypothesis.name)”") has the fewest facts against it. A new fact can change that.")
     }
 
     /// What to rate next before calling a leader.
     var checkNext: Hypothesis? {
         guard confirmedLeader == nil, !evidences.isEmpty else { return nil }
         return rankedHypotheses.first?.hypothesis
-    }
-
-    var maxAbsScore: Int {
-        let scores = activeHypotheses.compactMap { score(for: $0) }
-        return scores.map { abs($0) }.max() ?? 1
     }
 
     var totalCells: Int { activeHypotheses.count * evidences.count }
@@ -624,9 +537,21 @@ final class Board {
         }.count
     }
 
-    var completionPercent: Int {
-        totalCells > 0 ? Int((Double(filledCells) / Double(totalCells)) * 100) : 0
+    /// Every pair nobody has answered, one fact at a time. Blank signs and cards aren't asked about.
+    var unchecked: [CellKey] {
+        sortedEvidence.filter { !$0.text.isBlank }.flatMap { ev in
+            activeHypotheses
+                .filter { !$0.name.isBlank && rating(evidenceID: ev.id, hypothesisID: $0.id) == nil }
+                .map { CellKey(evidenceID: ev.id, hypothesisID: $0.id) }
+        }
     }
+    var nextUnchecked: CellKey? { unchecked.first }
+
+    /// The one explanation the board puts ahead, or nil when it's too early, tied or a poor fit.
+    var clearLeader: Hypothesis? {
+        verdict.title == Self.aheadTitle ? rankedHypotheses.first?.hypothesis : nil
+    }
+    static let aheadTitle = "Ahead so far"
 
     // MARK: Diagnostics
 
@@ -650,52 +575,22 @@ final class Board {
     var highDiagnostics: [DiagnosticItem] { diagnostics.filter { $0.spread >= 2 } }
     var lowDiagnostics: [DiagnosticItem] { diagnostics.filter { $0.spread == 0 } }
 
-    // MARK: Bias Warnings
+    // MARK: Warnings
 
     var biasWarnings: [String] {
-        var warnings: [String] = []
-        for h in activeHypotheses {
-            if let warning = monotonicBias(for: h) {
-                warnings.append(warning)
-            }
-        }
-        if evidences.count < 3 { warnings.append("Only a few data points. Could you be missing something?") }
+        var warnings = activeHypotheses.compactMap(oneSidedWarning)
+        if evidences.count < 3 { warnings.append("You have very few facts. What else do you know?") }
         return warnings
     }
 
-    /// Returns a brief inline bias warning for a single hypothesis column (3+ ratings, all
-    /// in the same direction). nil if the column is balanced or under-rated. Used by the
-    /// matrix to show bias detection inline at the column header — so users see it AS they
-    /// rate, not after they hit a "results" toggle.
-    func monotonicBias(for hypothesis: Hypothesis) -> String? {
-        guard !hypothesis.isRuledOut else { return nil }
+    /// Three or more answers for one explanation, all pointing the same way.
+    func oneSidedWarning(for hypothesis: Hypothesis) -> String? {
         let ratings = evidences.compactMap { rating(evidenceID: $0.id, hypothesisID: hypothesis.id) }
         guard ratings.count >= 3 else { return nil }
-        let allSupport = ratings.allSatisfy { $0 == .stronglySupports || $0 == .supports }
-        let allOppose = ratings.allSatisfy { $0 == .stronglyContradicts || $0 == .contradicts }
-        if allSupport { return "No disconfirming evidence yet" }
-        if allOppose  { return "No supporting evidence yet" }
+        let name = hypothesis.name.isEmpty ? "One explanation" : "“\(hypothesis.name)”"
+        if ratings.allSatisfy({ $0.value > 0 }) { return "\(name) has every fact for it. What would count against it?" }
+        if ratings.allSatisfy({ $0.value < 0 }) { return "\(name) has every fact against it. Is there anything for it?" }
         return nil
-    }
-
-    /// Returns the column score normalized to -1...1 for visual representation in the
-    /// matrix column header bar. nil when there's no signal yet (no ratings or all
-    /// neutral). Used to drive a thin colored bar that fills as evidence accumulates.
-    func normalizedScore(for hypothesis: Hypothesis) -> Double? {
-        guard !hypothesis.isRuledOut else { return nil }
-        let ratings = evidences.compactMap { ev -> (Rating, Double)? in
-            guard let r = rating(evidenceID: ev.id, hypothesisID: hypothesis.id) else { return nil }
-            let weight = ev.credWeight.multiplier * ev.relWeight.multiplier
-            return (r, weight)
-        }
-        guard !ratings.isEmpty else { return nil }
-        let total = ratings.reduce(0.0) { $0 + Double($1.0.value) * $1.1 }
-        // Max possible per cell = 2 * 9 (high * high * stronglySupports). Sum to scale.
-        let maxPossible = Double(ratings.count) * 2.0 * 9.0
-        guard maxPossible > 0 else { return nil }
-        let normalized = total / maxPossible
-        if normalized > -0.05 && normalized < 0.05 { return 0 }  // round near-zero to flat
-        return max(-1, min(1, normalized))
     }
 
     // MARK: Export
@@ -707,7 +602,7 @@ final class Board {
             return """
             # Reckon
 
-            Nothing rated yet. Name your hypotheses, log an observation, then rate at least one cell. The export fills in once there's a verdict here.
+            Nothing checked yet. Write down the explanations, add a fact, then check it against one of them.
 
             ---
             _Reckon, based on Analysis of Competing Hypotheses_
@@ -717,7 +612,7 @@ final class Board {
         var md = "# Reckon\n\n"
         if !question.isEmpty { md += "**Question:** \(question)\n\n" }
         md += "## \(verdict.title)\n\n"
-        if let top = rankedHypotheses.first, verdict.title == "Ahead so far" {
+        if let top = rankedHypotheses.first, verdict.title == Self.aheadTitle {
             md += "**\(top.hypothesis.name.isEmpty ? "Unnamed" : top.hypothesis.name)**\n\n"
         }
         md += "\(verdict.note)\n\n## Explanations\n"
@@ -726,13 +621,13 @@ final class Board {
             let suffix = h.isRuledOut ? "~~ (ruled out)" : ""
             md += "\(i + 1). \(prefix)\(h.name.isEmpty ? "Unnamed" : h.name)\(suffix)\(h.isRuledOut ? "" : ": \(refutationCount(for: h)) against, \(supportCount(for: h)) for")\n"
         }
-        md += "\n## Evidence\n\n"
+        md += "\n## Facts\n\n"
         for ev in sortedEvidence {
-            md += "**\(ev.text.isEmpty ? "Unnamed" : ev.text)** (trust: \(ev.credWeight.label), relevance: \(ev.relWeight.label))\n"
+            md += "**\(ev.text.isEmpty ? "Unnamed" : ev.text)** (\(ev.credWeight.sureLabel.lowercased()), \(ev.relWeight.mattersLabel.lowercased()))\n"
             for h in sortedHypotheses {
                 if let r = rating(evidenceID: ev.id, hypothesisID: h.id) {
                     let n = note(evidenceID: ev.id, hypothesisID: h.id)
-                    md += "  - vs. \(h.name.isEmpty ? "?" : h.name): \(r.shortLabel)\(n.isEmpty ? "" : ": \"\(n)\"")\n"
+                    md += "  - \(h.name.isEmpty ? "Unnamed" : h.name): \(r.label.lowercased())\(n.isEmpty ? "" : ": \"\(n)\"")\n"
                 }
             }
             md += "\n"
@@ -1059,7 +954,7 @@ enum ExampleArchetype: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .tutorial:      "Quick tour"
+        case .tutorial:      "A short one to start with"
         case .shortseller:   "The shortseller"
         case .founder:       "The founder"
         case .investor:      "The investor"
@@ -1072,48 +967,17 @@ enum ExampleArchetype: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .tutorial:      "Start here if it's your first time"
+        case .tutorial:      "Work out or rest?"
         case .shortseller:   "Are these numbers real?"
         case .founder:       "Why didn't this work?"
         case .investor:      "Is this startup's buzz real?"
-        case .scientist:     "Why isn't this replicating?"
+        case .scientist:     "Why can't anyone repeat our result?"
         case .investigator:  "What actually happened?"
         case .lifeDecision:  "Should I take the offer?"
-        case .diagnostician: "What's the differential?"
+        case .diagnostician: "Why is this patient so tired?"
         }
     }
 
-    /// SF Symbol for the archetype card.
-    var icon: String {
-        switch self {
-        case .tutorial:      "graduationcap"
-        case .shortseller:   "chart.line.downtrend.xyaxis"
-        case .founder:       "flame"
-        case .investor:      "waveform.path.ecg"
-        case .scientist:     "atom"
-        case .investigator:  "doc.text.magnifyingglass"
-        case .lifeDecision:  "signpost.right.and.left"
-        case .diagnostician: "stethoscope"
-        }
-    }
-
-    /// Hex color used to tint the archetype's card edge — keeps the night-sky
-    /// aesthetic but gives each archetype a recognizable signal.
-    var accentHex: String {
-        switch self {
-        case .tutorial:      "F5C49A"  // warm gold — beginner-friendly
-        case .shortseller:   "D4746A"  // alarm red — danger
-        case .founder:       "EF8B6E"  // warm peach — building
-        case .investor:      "FBBF24"  // gold — conviction
-        case .scientist:     "5CC4B8"  // teal — clarity
-        case .investigator:  "7E9BE0"  // night blue — depth
-        case .lifeDecision:  "C490D4"  // violet — values
-        case .diagnostician: "6EC4A0"  // green — health
-        }
-    }
-
-    /// True for the tutorial — gets a special "START HERE" badge in the picker.
-    var isTutorial: Bool { self == .tutorial }
 }
 
 // MARK: - Colors
@@ -1136,4 +1000,8 @@ extension Color {
         (r, g, b) = ((int >> 16) & 0xFF, (int >> 8) & 0xFF, int & 0xFF)
         self.init(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
     }
+}
+
+extension String {
+    var isBlank: Bool { trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }

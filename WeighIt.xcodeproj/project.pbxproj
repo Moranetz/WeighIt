@@ -12,7 +12,7 @@
 		A10000000001 /* WeighItApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000001 /* WeighItApp.swift */; };
 		A10000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000002 /* ContentView.swift */; };
 		A10000000003 /* BoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000003 /* BoardView.swift */; };
-		A10000000004 /* MatrixView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000004 /* MatrixView.swift */; };
+		A10000000004 /* CheckSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000004 /* CheckSheet.swift */; };
 		A10000000005 /* ResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000005 /* ResultsView.swift */; };
 		A10000000006 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000006 /* Components.swift */; };
 		A10000000007 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000007 /* Theme.swift */; };
@@ -26,7 +26,7 @@
 		A20000000001 /* WeighItApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeighItApp.swift; sourceTree = "<group>"; };
 		A20000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A20000000003 /* BoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardView.swift; sourceTree = "<group>"; };
-		A20000000004 /* MatrixView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatrixView.swift; sourceTree = "<group>"; };
+		A20000000004 /* CheckSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckSheet.swift; sourceTree = "<group>"; };
 		A20000000005 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
 		A20000000006 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		A20000000007 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -63,7 +63,7 @@
 				A20000000001 /* WeighItApp.swift */,
 				A20000000002 /* ContentView.swift */,
 				A20000000003 /* BoardView.swift */,
-				A20000000004 /* MatrixView.swift */,
+				A20000000004 /* CheckSheet.swift */,
 				A20000000005 /* ResultsView.swift */,
 				A20000000006 /* Components.swift */,
 				A20000000007 /* Theme.swift */,
@@ -156,7 +156,7 @@
 				A10000000001 /* WeighItApp.swift in Sources */,
 				A10000000002 /* ContentView.swift in Sources */,
 				A10000000003 /* BoardView.swift in Sources */,
-				A10000000004 /* MatrixView.swift in Sources */,
+				A10000000004 /* CheckSheet.swift in Sources */,
 				A10000000005 /* ResultsView.swift in Sources */,
 				A10000000006 /* Components.swift in Sources */,
 				A10000000007 /* Theme.swift in Sources */,

@@ -1,487 +1,310 @@
 import SwiftUI
 
-// MARK: - Hypothesis Row
+// MARK: - One explanation, as a sign
 
-struct HypothesisRow: View {
-    @Bindable var hypothesis: Hypothesis
-    let canDelete: Bool
-    var showPriorSlider: Bool = false
-    let onDelete: () -> Void
-    private let haptic = UIImpactFeedbackGenerator(style: .medium)
-    @State private var falsifierExpanded = false
-    @State private var showSteelmanSheet = false
-    @AppStorage("plainEnglishMode") private var plainEnglishMode = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-        mainRow
-        if showPriorSlider {
-            priorSlider
-                .transition(.opacity)
-        }
-        if falsifierExpanded {
-            falsifierField
-                .transition(.opacity.combined(with: .move(edge: .top)))
-        }
-        }
-        .sheet(isPresented: $showSteelmanSheet) {
-            SteelmanSheet(
-                hypothesis: hypothesis,
-                onSaveAndDim: {
-                    showSteelmanSheet = false
-                    haptic.impactOccurred()
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                        hypothesis.isRuledOut = true
-                    }
-                },
-                onCancel: { showSteelmanSheet = false }
-            )
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
-        }
-    }
-
-    private var mainRow: some View {
-        HStack(spacing: 12) {
-            // Quiet color identity — solid 10pt dot, no halo, no bloom.
-            // Color is information (which hypothesis), not decoration.
-            Circle()
-                .fill(hypothesis.color.opacity(hypothesis.isRuledOut ? 0.35 : 1))
-                .frame(width: 10, height: 10)
-
-            if hypothesis.isRuledOut {
-                Text(hypothesis.name.isEmpty ? (plainEnglishMode ? "Hypothesis" : "Star") : hypothesis.name)
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(Theme.textSecondary)
-                    .strikethrough()
-            } else {
-                TextField(plainEnglishMode ? "Name this hypothesis…" : "Name this hypothesis…",
-                          text: $hypothesis.name,
-                          axis: .vertical)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1...2)
-            }
-
-            Spacer()
-
-            // Falsifier toggle — opens the "what would prove this wrong?" field
-            Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                    falsifierExpanded.toggle()
-                }
-            } label: {
-                Image(systemName: hypothesis.falsifier.isEmpty
-                      ? "questionmark.bubble"
-                      : "questionmark.bubble.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(hypothesis.falsifier.isEmpty
-                                     ? Theme.textDim
-                                     : Theme.accent)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-            }
-
-            Button {
-                if hypothesis.isRuledOut {
-                    // Re-light is unconditional — no friction
-                    haptic.impactOccurred()
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                        hypothesis.isRuledOut = false
-                    }
-                } else {
-                    // Dimming requires a steelman first — forces engagement with the
-                    // strongest version of a disfavored hypothesis before discarding it.
-                    showSteelmanSheet = true
-                }
-            } label: {
-                Image(systemName: hypothesis.isRuledOut ? "sparkles" : "moon.stars")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(hypothesis.isRuledOut ? Theme.positive : Theme.negative)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(
-                        (hypothesis.isRuledOut ? Theme.positive : Theme.negative).opacity(0.1),
-                        in: Capsule()
-                    )
-                    .overlay(Capsule().strokeBorder(
-                        (hypothesis.isRuledOut ? Theme.positive : Theme.negative).opacity(0.2),
-                        lineWidth: 1
-                    ))
-            }
-
-            if canDelete {
-                Button(role: .destructive) { onDelete() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.textDim)
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        // One solid surface. The dot alone carries the color.
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .opacity(hypothesis.isRuledOut ? 0.55 : 1)
-    }
-
-    /// Prior probability slider — shown only when strict Bayes mode is on. Forces
-    /// users to think about base rates BEFORE adding evidence. Default value of 0
-    /// signals "use uniform prior"; any nonzero value is treated as user-set and
-    /// normalized at compute time across active hypotheses.
-    private var priorSlider: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("PRIOR")
-                    .font(.system(size: 11, weight: .heavy))
-                    .tracking(1.0)
-                    .foregroundStyle(Theme.accent.opacity(0.8))
-                Spacer()
-                Text(hypothesis.priorProbability < 0.001
-                     ? "auto"
-                     : "\(Int(hypothesis.priorProbability * 100))% (rel.)")
-                    .font(.system(size: 11, weight: .heavy))
-                    .fontDesign(.rounded)
-                    .foregroundStyle(Theme.textDim)
-            }
-            Slider(
-                value: $hypothesis.priorProbability,
-                in: 0...1,
-                step: 0.05
-            )
-            .tint(hypothesis.color)
-        }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 8)
-    }
-
-    /// Pre-commitment falsifier field — expands below the main row when toggled.
-    /// Asks "what observation would prove this hypothesis wrong?" — locking the
-    /// answer at hypothesis-creation time so later evidence can be checked against it.
-    private var falsifierField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                Text("WHAT WOULD FALSIFY THIS?")
-                    .font(.system(size: 11, weight: .heavy))
-                    .tracking(1.0)
-                    .foregroundStyle(Theme.accent.opacity(0.85))
-            }
-            .padding(.top, 10)
-
-            TextField("e.g. \"If we see X, this is wrong.\"", text: $hypothesis.falsifier, axis: .vertical)
-                .font(.caption)
-                .foregroundStyle(Theme.textPrimary)
-                .lineLimit(1...3)
-                .padding(10)
-                .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(Theme.accent.opacity(0.18), lineWidth: 1)
-                )
-
-            Text("Locking a falsifier up front is the structural difference between reasoning and rationalization.")
-                .font(.system(size: 10))
-                .italic()
-                .foregroundStyle(Theme.textDim)
-                .padding(.bottom, 4)
-        }
-        .padding(.horizontal, 14)
-    }
-}
-
-// MARK: - Evidence Row
-
-struct EvidenceRow: View {
-    @Bindable var evidence: Evidence
-    let index: Int
-    let canDelete: Bool
-    let onDelete: () -> Void
-    let onMoveUp: () -> Void
-    let onMoveDown: () -> Void
-    let isFirst: Bool
-    let isLast: Bool
-    @AppStorage("plainEnglishMode") private var plainEnglishMode = false
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            // Reorder + observation index — like a numbered telescope log entry
-            VStack(spacing: 4) {
-                Button { onMoveUp() } label: {
-                    Image(systemName: "chevron.up")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(isFirst ? Theme.textMuted : Theme.textDim)
-                }
-                .disabled(isFirst)
-
-                Text("№\(index + 1)")
-                    .font(.system(size: 11, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Theme.textMuted)
-                    .tracking(0.5)
-
-                Button { onMoveDown() } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(isLast ? Theme.textMuted : Theme.textDim)
-                }
-                .disabled(isLast)
-            }
-            .frame(width: 24)
-            .padding(.top, 2)
-
-            VStack(alignment: .leading, spacing: 8) {
-                TextField("Something you've observed…", text: $evidence.text, axis: .vertical)
-                    .font(.system(.subheadline, design: .rounded))
-                    .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1...3)
-
-                // Two lines: side by side they were wider than the phone and squeezed out their labels.
-                VStack(spacing: 4) {
-                    WeightPicker(label: plainEnglishMode ? "trust" : "sky",
-                                 kind: plainEnglishMode ? .raw : .sky,
-                                 value: Binding(
-                                    get: { evidence.credWeight },
-                                    set: { evidence.credibility = $0.rawValue }
-                                 ))
-                    WeightPicker(label: plainEnglishMode ? "rel." : "view",
-                                 kind: plainEnglishMode ? .raw : .sight,
-                                 value: Binding(
-                                    get: { evidence.relWeight },
-                                    set: { evidence.relevance = $0.rawValue }
-                                 ))
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            if canDelete {
-                Button(role: .destructive) { onDelete() } label: {
-                    Image(systemName: "xmark")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.textDim)
-                }
-                .padding(.top, 4)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Theme.surface)
-                // Tiny twinkle in the corner — observation log entry asterism
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Theme.hairline.opacity(0.7), lineWidth: 1)
-            }
-        }
-    }
-}
-
-// MARK: - Weight Picker
-
-struct WeightPicker: View {
-    enum Kind { case sky, sight, raw }
-    let label: String
-    let kind: Kind
-    @Binding var value: Weight
-
-    init(label: String, kind: Kind = .raw, value: Binding<Weight>) {
-        self.label = label
-        self.kind = kind
-        self._value = value
-    }
-
-    private func displayLabel(for w: Weight) -> String {
-        switch kind {
-        case .sky:   return w.skyLabel
-        case .sight: return w.sightLabel
-        case .raw:   return w.label
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 2) {
-            Text(label)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.textDim)
-                .frame(width: 34, alignment: .leading)
-                .accessibilityHidden(true)
-            ForEach(Weight.allCases, id: \.self) { w in
-                Button {
-                    withAnimation(.spring(response: 0.2)) { value = w }
-                } label: {
-                    Text(displayLabel(for: w))
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(value == w ? Theme.accent : Theme.textDim)
-                        .frame(maxWidth: .infinity, minHeight: 30)
-                        .background(
-                            value == w ? Theme.accent.opacity(0.15) : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 7)
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(label + ", " + displayLabel(for: w))
-                .accessibilityAddTraits(value == w ? .isSelected : [])
-            }
-        }
-    }
-}
-
-// MARK: - Note Panel
-
-struct NotePanel: View {
-    let evidence: Evidence
+struct ExplanationSign: View {
+    let board: Board
     let hypothesis: Hypothesis
-    let note: String
-    let onUpdate: (String) -> Void
-    let onClose: () -> Void
-    @State private var draft: String = ""
+    var showOdds = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var light: Double { board.light(for: hypothesis) }
+    private var isAhead: Bool { board.clearLeader?.id == hypothesis.id }
+
+    private var status: String {
+        if hypothesis.isRuledOut { return "Taken down" }
+        if showOdds {
+            let odds = Int((board.bayesianPosterior(for: hypothesis) * 100).rounded())
+            return (odds == 0 ? "Under 1%" : "\(odds)%") + " likely, by your answers"
+        }
+        let against = board.refutationCount(for: hypothesis), support = board.supportCount(for: hypothesis)
+        guard board.isCheckedEnough(hypothesis) else { return "Off until half the facts are checked" }
+        return "\(against) against, \(support) for"
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                HStack(spacing: 4) {
-                    Image(systemName: "note.text")
-                        .foregroundStyle(Theme.accent)
-                    Text(evidence.text.isEmpty ? "Evidence" : evidence.text)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Theme.textSecondary)
-                    Image(systemName: "arrow.right")
-                        .foregroundStyle(Theme.textDim)
-                    Text(hypothesis.name.isEmpty ? "Explanation" : hypothesis.name)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(hypothesis.color)
+        SignBox(light: light) {
+            VStack(spacing: 10) {
+                if isAhead {
+                    Text("Ahead so far")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(Theme.yellow, in: Capsule())
                 }
-                .font(.caption)
-                .lineLimit(1)
-
-                Spacer()
-
-                Button { onClose() } label: {
-                    Image(systemName: "xmark")
-                        .font(.caption)
-                        .foregroundStyle(Theme.textDim)
+                SignLetters(text: hypothesis.name.isEmpty ? "Tap to write an explanation" : hypothesis.name, light: light)
+                    .strikethrough(hypothesis.isRuledOut)
+                if !hypothesis.isRuledOut {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 22, maximum: 22), spacing: 8)], spacing: 8) {
+                        ForEach(board.sortedEvidence) { ev in
+                            BulbView(bulb: Bulb(board.rating(evidenceID: ev.id, hypothesisID: hypothesis.id)), size: 22)
+                        }
+                    }
+                    .frame(maxWidth: CGFloat(board.evidences.count) * 30)
+                }
+                Text(status)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.cream)
+                    .multilineTextAlignment(.center)
+                if !hypothesis.falsifier.isEmpty {
+                    Text("Wrong if: \(hypothesis.falsifier)")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.cream)
+                        .multilineTextAlignment(.center)
                 }
             }
-
-            TextField("Why did you rate it this way?", text: $draft, axis: .vertical)
-                .font(.subheadline)
-                .foregroundStyle(Theme.textPrimary)
-                .lineLimit(2...5)
-                .padding(12)
-                .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Theme.hairline, lineWidth: 1)
-                )
-                .onChange(of: draft) { _, newVal in
-                    onUpdate(newVal)
-                }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 18)
         }
-        .padding(14)
-        .background(Theme.accent.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Theme.accent.opacity(0.15), lineWidth: 1)
-        )
-        .onAppear { draft = note }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: light)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(hypothesis.name.isEmpty ? "Empty explanation" : hypothesis.name)
+        .accessibilityValue((isAhead ? "Ahead so far. " : "") + status
+                            + (hypothesis.falsifier.isEmpty ? "" : ". Wrong if: \(hypothesis.falsifier)"))
+        .accessibilityHint("Opens it for editing")
     }
 }
 
-// MARK: - Steelman Sheet
-// Presented when the user taps "dim" on a hypothesis. Requires writing the
-// strongest version of the argument FOR the hypothesis before ruling it out.
-// Fixes the most common ACH failure: rating a disfavored hypothesis dismissively,
-// then ruling it out — never actually wrestling with its strongest form.
+// MARK: - Editing an explanation
 
-struct SteelmanSheet: View {
+struct SignSheet: View {
+    let board: Board
     @Bindable var hypothesis: Hypothesis
-    let onSaveAndDim: () -> Void
-    let onCancel: () -> Void
-    @AppStorage("plainEnglishMode") private var plainEnglishMode = false
+    let onDelete: () -> Void
+    @AppStorage("strictBayesMode") private var showOdds = false
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var nameFocused: Bool
+    @State private var takingDown = false
 
     var body: some View {
-        ZStack {
-            SkyBackground(seed: 31)
-
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 10) {
-                    Image(systemName: "shield.lefthalf.filled")
-                        .font(.system(size: 24))
-                        .foregroundStyle(Theme.accent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(plainEnglishMode ? "Before you rule this out" : "Before you dim this star")
-                            .font(.system(.title3, design: .rounded))
-                            .fontWeight(.heavy)
-                            .foregroundStyle(Theme.textPrimary)
-                        Text(hypothesis.name.isEmpty
-                             ? (plainEnglishMode ? "(unnamed hypothesis)" : "(unnamed star)")
-                             : hypothesis.name)
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(2)
-                    }
-                    Spacer()
-                }
-                .padding(.top, 12)
-
-                Text("What's the STRONGEST case you can make for this hypothesis? Steel-manning a disfavored position before ruling it out is what separates analysis from rationalization.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.textDim)
-                    .lineSpacing(2)
-
-                TextEditor(text: $hypothesis.steelmanCase)
-                    .font(.system(.body, design: .rounded))
-                    .scrollContentBackground(.hidden)
-                    .foregroundStyle(Theme.textPrimary)
-                    .padding(12)
-                    .frame(minHeight: 120, maxHeight: 200)
-                    .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14)
-                            .strokeBorder(Theme.accent.opacity(0.30), lineWidth: 1)
-                    )
-
-                HStack(spacing: 10) {
-                    Button { onCancel() } label: {
-                        Text(plainEnglishMode ? "Keep it" : "Keep it lit")
-                            .font(.system(.subheadline, design: .rounded))
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Theme.textSecondary)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 12)
-                            .frame(maxWidth: .infinity)
-                            .background(Color.white.opacity(0.03), in: Capsule())
-                            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
-                    }
-
-                    Button { onSaveAndDim() } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "moon.stars")
-                                .font(.system(size: 11, weight: .bold))
-                            Text(plainEnglishMode ? "Save & rule out" : "Save & dim")
-                                .font(.system(.subheadline, design: .rounded))
-                                .fontWeight(.bold)
+        NavigationStack {
+            ZStack {
+                Wall()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("What could explain it?").font(.sign(19))
+                            TextField("One explanation", text: $hypothesis.name, axis: .vertical)
+                                .font(.body)
+                                .focused($nameFocused)
+                                .inkField()
+                            Text("What would prove this wrong?").font(.sign(19)).padding(.top, 8)
+                            TextField("If I saw this, I'd drop it", text: $hypothesis.falsifier, axis: .vertical)
+                                .font(.body)
+                                .inkField()
+                            Text("It's easier to answer before you've checked the facts.")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.inkSoft)
                         }
-                        .foregroundStyle(Color(hex: "0A0A12"))
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 12)
-                        .frame(maxWidth: .infinity)
-                        .background(Theme.accent, in: Capsule())
+                        .foregroundStyle(Theme.ink)
+                        .cueCard()
+
+                        if showOdds { oddsCard }
+
+                        if hypothesis.isRuledOut {
+                            Button("Put it back up") {
+                                withAnimation { hypothesis.isRuledOut = false }
+                                dismiss()
+                            }
+                            .buttonStyle(LineButton())
+                        } else if takingDown {
+                            takeDownCard
+                        } else {
+                            Button("Take this sign down") { withAnimation { takingDown = true } }
+                                .buttonStyle(LineButton())
+                        }
+
+                        if board.hypotheses.count > 2 {
+                            Button("Delete it and its answers", role: .destructive) { dismiss(); onDelete() }
+                                .buttonStyle(LineButton())
+                        }
+                    }
+                    .padding(20)
+                }
+                .scrollDismissesKeyboard(.interactively)
+            }
+            .navigationTitle("Explanation")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .tint(Theme.cream)
+        .onAppear { if hypothesis.name.isEmpty { nameFocused = true } }
+    }
+
+    private var oddsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("How likely was it before any of these facts?").font(.sign(19))
+            Text(hypothesis.priorProbability < 0.001
+                 ? "Same as the others"
+                 : "\(Int((board.effectivePrior(for: hypothesis) * 100).rounded()))% once the others are counted")
+                .font(.subheadline)
+            Slider(value: $hypothesis.priorProbability, in: 0...1, step: 0.05)
+                .tint(Theme.red)
+                .accessibilityLabel("How likely it was before these facts")
+        }
+        .foregroundStyle(Theme.ink)
+        .cueCard()
+    }
+
+    private var takeDownCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("First, what's the best case for it?").font(.sign(19))
+            TextField("What someone who believes it would say", text: $hypothesis.steelmanCase, axis: .vertical)
+                .font(.body)
+                .lineLimit(3...8)
+                .inkField()
+            Button("Take it down") {
+                withAnimation { hypothesis.isRuledOut = true }
+                dismiss()
+            }
+            .buttonStyle(LineButton(onCard: true))
+            Button("Leave it up") { withAnimation { takingDown = false } }
+                .buttonStyle(LineButton(onCard: true))
+        }
+        .foregroundStyle(Theme.ink)
+        .cueCard()
+    }
+}
+
+// MARK: - One fact, on a cue card
+
+struct FactCard: View {
+    let board: Board
+    @Bindable var evidence: Evidence
+    let onCheck: (CellKey) -> Void
+    let onMove: (Int) -> Void
+    let onDelete: () -> Void
+
+    private var isFirst: Bool { board.sortedEvidence.first?.id == evidence.id }
+    private var isLast: Bool { board.sortedEvidence.last?.id == evidence.id }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                TextField("A fact", text: $evidence.text, axis: .vertical)
+                    .font(.sign(18, .body))
+                    .foregroundStyle(Theme.ink)
+                    .tint(Theme.redInk)
+                    .padding(.top, 10)
+                Menu {
+                    if !isFirst { Button("Move up", systemImage: "arrow.up") { onMove(-1) } }
+                    if !isLast { Button("Move down", systemImage: "arrow.down") { onMove(1) } }
+                    if board.evidences.count > 1 {
+                        Button("Delete this fact", systemImage: "trash", role: .destructive, action: onDelete)
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("More for this fact")
+            }
+
+            if !evidence.text.isBlank || board.cellRatings.contains(where: { $0.evidenceID == evidence.id && $0.rating != nil }) {
+                answers
+            }
+        }
+        .cueCard()
+    }
+
+    @ViewBuilder private var answers: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { weights }
+            VStack(alignment: .leading, spacing: 8) { weights }
+        }
+
+        ForEach(board.activeHypotheses.filter { !$0.name.isBlank || board.rating(evidenceID: evidence.id, hypothesisID: $0.id) != nil }) { hyp in
+            let rating = board.rating(evidenceID: evidence.id, hypothesisID: hyp.id)
+            Button { onCheck(CellKey(evidenceID: evidence.id, hypothesisID: hyp.id)) } label: {
+                AnswerRow(name: hyp.name, rating: rating,
+                          note: board.note(evidenceID: evidence.id, hypothesisID: hyp.id))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder private var weights: some View {
+        weightMenu("How sure are you that it's true?", selection: evidence.credWeight, label: \.sureLabel) {
+            evidence.credibility = $0.rawValue
+        }
+        weightMenu("How much does it matter here?", selection: evidence.relWeight, label: \.mattersLabel) {
+            evidence.relevance = $0.rawValue
+        }
+    }
+
+    private func weightMenu(_ question: String, selection: Weight, label: KeyPath<Weight, String>,
+                            set: @escaping (Weight) -> Void) -> some View {
+        Menu {
+            Section(question) {
+                ForEach(Weight.allCases, id: \.self) { w in
+                    Button { set(w) } label: {
+                        if w == selection { Label(w[keyPath: label], systemImage: "checkmark") } else { Text(w[keyPath: label]) }
                     }
                 }
-                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 22)
+        } label: {
+            HStack(spacing: 5) {
+                Text(selection[keyPath: label]).fixedSize()
+                Image(systemName: "chevron.down").font(.caption2.weight(.bold)).accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.45), lineWidth: 1.5))
+            .contentShape(Capsule())
         }
-        .preferredColorScheme(.dark)
+        .accessibilityLabel(question)
+        .accessibilityValue(selection[keyPath: label])
+    }
+}
+
+/// A little sign on the cue card. It's lit, dim or off according to this one fact.
+struct AnswerRow: View {
+    let name: String
+    let rating: Rating?
+    var note = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var light: Double {
+        guard let rating else { return 0.55 }
+        return rating.value > 0 ? 1 : rating.value == 0 ? 0.55 : 0
+    }
+
+    var body: some View {
+        let row = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
+        SignBox(light: light, frame: 4, corner: 13) {
+            VStack(alignment: .leading, spacing: 4) {
+                row {
+                    Text(name.isEmpty ? "No words yet" : name)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
+                    HStack(spacing: 7) {
+                        Text(rating?.label ?? "Not checked")
+                            .font(.subheadline.weight(.bold))
+                            .fixedSize()
+                        BulbView(bulb: Bulb(rating))
+                    }
+                }
+                if !note.isEmpty {
+                    Text(note).font(.footnote).multilineTextAlignment(.leading)
+                }
+            }
+            .foregroundStyle(Theme.cream)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(minHeight: 46)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(name.isEmpty ? "Empty explanation" : name)
+        .accessibilityValue((rating?.label ?? "Not checked") + (note.isEmpty ? "" : ". " + note))
     }
 }

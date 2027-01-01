@@ -15,5 +15,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check the ranking
+        run: scripts/test.sh
+
       - name: Build app
         run: xcodebuild -project WeighIt.xcodeproj -scheme WeighIt -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
